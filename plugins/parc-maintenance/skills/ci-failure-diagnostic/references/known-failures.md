@@ -24,4 +24,4 @@ Relevé le 2026-12-03 à partir de l’`AGENTS.md` de l’espace de travail et d
 
 ## Ajouter une panne à cette table
 
-Seulement après l’avoir vue dans un vrai journal, avec la date et le dépôt du premier constat dans le message de commit.
+Seulement après l’avoir vue dans un vrai journal, avec la date et le dépôt du premier constat dans le message de commit. Bon candidat : un cas du journal des diagnostics confirmé sur deux dépôts au moins (`journal_diagnostics.py lister`).

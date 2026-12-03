@@ -18,15 +18,19 @@ Lots 2 et 3. Le plafond d’autonomie passe de N1 à N2, par décision du propri
 - Skill `multi-repo-campaign` (N2) : campagne sur plusieurs dépôts dans un dossier `_sujet-<nom>/campagne.json`, par vagues, avec un arrêt obligatoire pour la validation de l’utilisateur entre deux vagues ; `scripts/campagne.py` et son test.
 - Skill `parc-routine` (N1) : routines planifiées sans interaction (`triage-quotidien`, `ci-rouges`, `alertes-securite`, `prs-en-attente`) avec `scripts/run_routine.py` : `claude -p` en lecture seule, plafond de dépense, rapport daté, ligne ALERTE ou RAS, journal `journal-routines.jsonl`, code de sortie pour le planificateur. Modèles GitHub Actions pour une routine et pour la revue automatique des PR (commentaire seulement, forks exclus).
 - Skill `parc-report` (N1) : indicateurs d’une période à partir des campagnes et du journal des routines (PR sans correction majeure, délai médian, interventions humaines, coût et alertes des routines) et ce qui n’est pas mesuré ; `scripts/indicateurs.py` et son test.
+- Skill `parc-doctor` (N1) : contrôle de santé du poste sans rien changer (Python et la garde, git, gh et son authentification, Claude Code, plugin, serveur MCP, fraîcheur du tableau de bord, variables qui font échouer les routines, dossiers de l’espace de travail), avec `scripts/docteur.py` et son test.
+- `ci-failure-diagnostic` 1.1.0 : journal des diagnostics `scripts/journal_diagnostics.py` (`chercher`, `noter`, `confirmer`, `lister`), en ajout seul et hors dépôt. Les cas voisins déjà tranchés orientent la lecture, la vraie cause des diagnostics infirmés est gardée. `parc-report` 1.1.0 en tire le taux de diagnostics confirmés, global et par niveau annoncé.
+- `multi-repo-campaign` 1.1.0 : arrêt d’urgence (`suspendre`, `reprendre`), immédiat sur un stop de l’utilisateur, qui liste les PR ouvertes et le travail commencé ; attente plafonnée des CI (`relever --attendre`, 60 minutes au plus). `parc-report` compte les arrêts d’urgence.
+- `dependency-upgrade` et `consumer-migration` 1.1.0 : accord explicite avant d’ouvrir les PR, et conduite à tenir sur un stop.
 - Agents `upgrade-runner` (montées et migrations par PR) et `socle-steward` (changements et PR de release dans `dev-pwa-config`), en N2.
 - Garde `hooks/garde.py`, crochet `PreToolUse` sur Bash, actif dans toute session où le plugin est activé : bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, les publications (`npm publish`, `changeset publish`, `gh release create`), `apply-rulesets`, l’écriture par `gh api`, les secrets, variables, réglages de dépôt et le lancement de workflows. Levée pour une session : `PARC_MAINTENANCE_GARDE=desactive`.
-- Seize cas de déclenchement pour les huit nouvelles skills.
+- Dix-huit cas de déclenchement pour les neuf nouvelles skills.
 
 ### Modifié
 
-- Chaque agent déclare sa ligne « Autonomie : Nx ». `parc-lead` oriente aussi vers `upgrade-runner`, `socle-steward` et les nouvelles skills.
+- Chaque agent déclare sa ligne « Autonomie : Nx ». `parc-lead` oriente aussi vers `upgrade-runner`, `socle-steward` et les nouvelles skills. `ci-doctor` peut chercher et noter au journal des diagnostics, jamais confirmer.
 - `parc-triage` 1.1.0 : la table d’orientation confie les montées, migrations, conformité, documentation et release du socle aux nouvelles skills et agents ; fusion, publication et rulesets restent à l’utilisateur.
-- `ci-failure-diagnostic` 1.0.1 et `pr-review` 1.0.1 : la règle « lockfile npm 10 » est remplacée par « lockfile du npm de la version de Node de `.nvmrc` ». La CI tourne sous Node 26.13.1, donc npm 11, au relevé du 2026-12-03.
+- `ci-failure-diagnostic` et `pr-review` 1.0.1 : la règle « lockfile npm 10 » est remplacée par « lockfile du npm de la version de Node de `.nvmrc` ». La CI tourne sous Node 26.13.1, donc npm 11, au relevé du 2026-12-03.
 
 ## [0.1.0] - 2026-12-03
 

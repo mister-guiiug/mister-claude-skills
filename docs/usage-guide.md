@@ -89,6 +89,8 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Un même changement sur plus de trois dépôts | `multi-repo-campaign` |
 | Recevoir le point du parc sans rien lancer | `parc-routine` |
 | L’outillage vaut-il ce qu’il coûte ? | `parc-report` |
+| Une skill, une routine ou la garde ne marche pas, ou le poste est-il prêt ? | `parc-doctor` |
+| Stopper une campagne en cours | `multi-repo-campaign`, qui suspend aussitôt et liste les PR ouvertes |
 
 | Objectif | Enchaînement |
 | --- | --- |
@@ -96,6 +98,8 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Corriger une alerte | `security-alert-triage`, PR de correction par `dependency-upgrade` ou Renovate, puis `pr-review` |
 | Nouvelle version du socle | `socle-steward` prépare la PR de release, tu publies, puis `multi-repo-campaign` mène `consumer-migration` par vagues, `parc-reviewer` relit chaque PR |
 | Bilan mensuel | `parc-routine` tourne chaque jour, `parc-report` fait le bilan du mois |
+| Poste neuf ou routine en échec | `parc-doctor`, puis la skill concernée |
+| CI rouge déjà vue ailleurs | `ci-failure-diagnostic` consulte d’abord le journal des diagnostics ; une fois la correction faite, dis-lui si la cause était la bonne |
 
 - Plafond N2 : les agents ouvrent des PR, tu les fusionnes. Publication du socle, application des rulesets et validation des vagues de campagne te reviennent toujours. La garde du plugin bloque ces gestes, même dans ta propre session ; `PARC_MAINTENANCE_GARDE=desactive` la lève.
 - `parc-lead` ne peut pas appeler les autres agents, un sous-agent n’en lance pas d’autre : il rend un plan, et la conversation principale appelle `ci-doctor`, `parc-reviewer`, `upgrade-runner` ou `socle-steward` avec les pièces qu’il a listées.

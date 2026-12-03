@@ -1,8 +1,8 @@
 ---
 name: parc-report
-description: "Mesure la maintenance outillée du parc mister-guiiug sur une période : taux de PR de campagne fusionnées sans correction majeure, délai médian de la PR à la fusion, dépôts écartés, interventions humaines, passages, alertes et coût des routines planifiées, et ce qui n’est pas mesurable. Utiliser quand l’utilisateur veut un bilan mensuel, savoir si l’outillage vaut ce qu’il coûte, ou décider d’un niveau d’autonomie."
+description: "Mesure la maintenance outillée du parc mister-guiiug sur une période : taux de PR de campagne fusionnées sans correction majeure, délai médian de la PR à la fusion, dépôts écartés, interventions humaines, taux de diagnostics de CI confirmés, passages, alertes et coût des routines planifiées, et ce qui n’est pas mesurable. Utiliser quand l’utilisateur veut un bilan mensuel, savoir si l’outillage vaut ce qu’il coûte, ou décider d’un niveau d’autonomie."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   updated: "2026-12-03"
   autonomie: "N1"
 ---
@@ -24,6 +24,7 @@ Demander ou utiliser si disponible :
 
 - Les dossiers de campagne `_sujet-*/campagne.json`, tenus par `multi-repo-campaign` (par défaut : la racine de l’espace de travail).
 - Les journaux `journal-routines.jsonl`, tenus par `parc-routine` (par défaut : le dossier des rapports de routines).
+- Le journal des diagnostics `diagnostics.jsonl`, tenu par `ci-failure-diagnostic` (par défaut : `_diagnostics/` sous la racine de l’espace de travail).
 - La période : dates de début et de fin, ou tout l’historique.
 - La question derrière la demande : bilan mensuel, coût, décision d’autonomie.
 
@@ -44,7 +45,7 @@ Pour l’état d’une seule campagne en cours, `multi-repo-campaign` (commande 
 ## Méthode
 
 1. **Situer les données** : chercher les dossiers `_sujet-*` et le dossier des rapports de routines. Les demander s’ils sont introuvables.
-2. **Calculer** : `python <dossier de la skill>/scripts/indicateurs.py --campagnes <racine> --journaux <dossier des routines> [--depuis AAAA-MM-JJ] [--jusqu-a AAAA-MM-JJ]`. Ajouter `--json` pour retravailler les chiffres.
+2. **Calculer** : `python <dossier de la skill>/scripts/indicateurs.py --campagnes <racine> --journaux <dossier des routines> --diagnostics <dossier des diagnostics> [--depuis AAAA-MM-JJ] [--jusqu-a AAAA-MM-JJ]`. Ajouter `--json` pour retravailler les chiffres.
 3. **Lire** les indicateurs avec `references/indicators.md` : définition, seuil d’attention, piège de lecture.
 4. **Interpréter** au regard de la question : ce que les chiffres montrent, ce qu’ils ne montrent pas, et les fichiers ignorés.
 5. **Recommander** au plus trois actions, chacune reliée à un chiffre : renseigner les corrections manquantes, revoir une routine trop chère ou toujours RAS, garder le niveau d’autonomie.
@@ -59,9 +60,10 @@ Pour l’état d’une seule campagne en cours, `multi-repo-campaign` (commande 
 
 1. **En une phrase** : ce que dit la période.
 2. **Campagnes** : tableau du script.
-3. **Routines** : tableau du script.
-4. **Non mesuré** : liste du script.
-5. **Lecture et recommandations**.
+3. **Diagnostics** : tableau du script.
+4. **Routines** : tableau du script.
+5. **Non mesuré** : liste du script.
+6. **Lecture et recommandations**.
 
 ## Checklist qualité avant réponse
 

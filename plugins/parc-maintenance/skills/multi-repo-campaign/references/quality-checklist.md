@@ -21,3 +21,10 @@
 - Chaque dépôt écarté a une raison.
 - Les corrections humaines sont renseignées après chaque fusion.
 - Aucune fusion n’a été faite par la skill ou par un agent.
+
+## Arrêt et attente
+
+- Un stop de l’utilisateur a déclenché `suspendre` aussitôt, sans question.
+- La liste des PR ouvertes et du travail commencé a été montrée après l’arrêt.
+- La reprise vient d’une demande explicite de l’utilisateur.
+- Aucune attente de CI n’a dépassé la durée donnée à `relever --attendre`.

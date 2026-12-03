@@ -27,7 +27,7 @@ plugins/
     .claude-plugin/plugin.json
     CHANGELOG.md
     agents/                            les 5 agents, N1 ou N2
-    skills/                            les 12 skills, N1 ou N2
+    skills/                            les 13 skills, N1 ou N2
     hooks/                             la garde qui bloque fusion et publication
     evals/
 docs/
@@ -36,7 +36,7 @@ scripts/
 .github/workflows/
 ```
 
-`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 5 agents et 12 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
+`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 5 agents et 13 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
 
 ## Installation
 
@@ -212,7 +212,7 @@ Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister
 | Skill                   | Usage                                                                                          | Autonomie |
 | ----------------------- | ---------------------------------------------------------------------------------------------- | --------- |
 | `parc-triage`           | Point du jour ou de la semaine, daté, avec ce que le réparateur du tableau de bord couvre déjà | N1        |
-| `ci-failure-diagnostic` | Cause d’un workflow rouge prouvée par le journal, origine application ou socle                 | N1        |
+| `ci-failure-diagnostic` | Cause d’un workflow rouge prouvée par le journal, et journal des diagnostics confirmés         | N1        |
 | `security-alert-triage` | Alertes Dependabot et CodeQL triées par exposition réelle, regroupées par paquet               | N1        |
 | `pr-review`             | Revue selon les règles du compte, constats gradués, avis                                       | N1        |
 | `dependency-upgrade`    | Montée de version arbitrée, sur une branche, vérifiée, en PR                                   | N2        |
@@ -220,13 +220,14 @@ Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister
 | `promotion-scout`       | Code répété dans plusieurs apps, proposé au socle                                              | N1        |
 | `repo-conformity-audit` | Écarts aux conventions du parc, par un script reproductible                                    | N1        |
 | `doc-drift-check`       | Affirmations datées d’une documentation, confrontées à leur source                             | N1        |
-| `multi-repo-campaign`   | Un changement sur plusieurs dépôts, par vagues, avec arrêt pour validation entre deux vagues   | N2        |
+| `multi-repo-campaign`   | Un changement sur plusieurs dépôts, par vagues validées, avec arrêt d’urgence                  | N2        |
 | `parc-routine`          | Routines planifiées sans interaction, rapport daté, ALERTE ou RAS, journal et coût             | N1        |
-| `parc-report`           | Indicateurs d’une période : PR sans correction majeure, délais, interventions, coût            | N1        |
+| `parc-report`           | Indicateurs d’une période : PR sans correction majeure, diagnostics confirmés, coût            | N1        |
+| `parc-doctor`           | Santé du poste sans rien changer : gh, Claude Code, plugin, MCP, garde, routines               | N1        |
 
 Chaque skill déclare son niveau dans `metadata.autonomie`, chaque agent dans une ligne « Autonomie : Nx », et le validateur refuse qu’ils dépassent le plafond du plugin, ou qu’un agent N1 garde un outil d’écriture.
 
-**La garde.** Le plugin installe un crochet `PreToolUse` sur Bash, `hooks/garde.py`, actif dans **toute session où le plugin est activé**, y compris la tienne. Il bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, `npm publish` et `changeset publish`, `gh release create`, `apply-rulesets`, l’écriture par `gh api`, les secrets, variables et réglages de dépôt, et `gh workflow run`. Pour faire ces gestes toi-même par Claude Code, lance la session avec `PARC_MAINTENANCE_GARDE=desactive`. C’est un garde-fou contre l’erreur, pas un bac à sable. Il demande Python dans le `PATH` ; sans Python, il laisse tout passer.
+**La garde.** Le plugin installe un crochet `PreToolUse` sur Bash, `hooks/garde.py`, actif dans **toute session où le plugin est activé**, y compris la tienne. Il bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, `npm publish` et `changeset publish`, `gh release create`, `apply-rulesets`, l’écriture par `gh api`, les secrets, variables et réglages de dépôt, et `gh workflow run`. Pour faire ces gestes toi-même par Claude Code, lance la session avec `PARC_MAINTENANCE_GARDE=desactive`. C’est un garde-fou contre l’erreur, pas un bac à sable. Il demande Python dans le `PATH` ; sans Python, il laisse tout passer. `parc-doctor` vérifie les deux.
 
 ## Tooling
 

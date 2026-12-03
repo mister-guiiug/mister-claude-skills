@@ -2,7 +2,7 @@
 name: dependency-upgrade
 description: "Monte une librairie, un outil ou la version de Node sur un ou plusieurs dépôts mister-guiiug : plan par dépôt, une branche et une Pull Request par dépôt, lockfile écrit par le npm du runner, CI lue avant de continuer, jamais de fusion. Utiliser quand l’utilisateur veut faire une montée de version, appliquer un correctif ou une mineure sur le parc, ou traiter un majeur déjà arbitré."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   updated: "2026-12-03"
   autonomie: "N2"
 ---
@@ -13,6 +13,7 @@ metadata:
 
 - Autonomie N2 : écrire sur une branche et ouvrir une Pull Request, rien de plus. Ne jamais fusionner, pousser sur `main`, forcer un push, publier, ni approuver sa propre PR. La fusion revient au propriétaire.
 - Un majeur ne se monte qu’après un arbitrage explicite de l’utilisateur dans la conversation. Sans lui, s’arrêter au plan.
+- **Accord explicite et arrêt.** Ouvrir les PR demande un « oui » net à une question précise (dépôts, version, branche) ; un « ça a l’air bien » ou un silence ne valent pas accord. Sur un stop de l’utilisateur, à tout moment : ne plus rien commencer, dire ce qui est déjà poussé ou ouvert, et laisser la fermeture des PR à l’utilisateur.
 - Une PR par dépôt, un sujet par PR. Ne pas glisser d’autre changement « au passage ».
 - Le lockfile est écrit par le npm fourni avec la version de Node de `.nvmrc`, celle du runner : vérifier `node -v` et `npm -v` dans le clone avant d’installer. Le workflow réutilisable refuse un lockfile désynchronisé avant même `npm ci`.
 - Ne pas mesurer en local ce que la CI mesure : pousser, puis lire la CI. Une CI rouge arrête la vague, on diagnostique avant de continuer.

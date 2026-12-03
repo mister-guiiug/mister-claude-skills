@@ -24,6 +24,21 @@ Un dépôt hors périmètre (Rust, Python, archivé) n’entre pas dans la campa
 
 `fusionnee` et `ecartee` sont terminaux : un dépôt terminé ne change plus.
 
+## Arrêt d’urgence
+
+| Moment | Geste | Effet |
+| --- | --- | --- |
+| l’utilisateur dit stop, annule, attends | `suspendre <dossier> --note "..."` | `suivant` répond ARRÊT, `en-cours` refusé, validation refusée |
+| juste après | montrer la liste rendue | PR ouvertes avec leur lien, travail commencé sans PR |
+| ensuite | rien | fermer une PR ou jeter une branche reste à l’utilisateur |
+| l’utilisateur demande la reprise | `reprendre <dossier> --par "..."` | la suspension rejoint l’historique `suspensions` |
+
+L’arrêt ne se confirme pas : la demande de l’utilisateur suffit. La reprise, si.
+
+## Attendre une CI
+
+`relever --attendre 20 --intervalle 60` relève, puis recommence chaque minute tant qu’une PR est en `pr-ouverte` sans CI conclue, et s’arrête au plus tard à 20 minutes. Plafond : 60 minutes ; intervalle minimal : 30 secondes. L’attente s’arrête aussi si la campagne est suspendue. Au-delà, relancer plus tard plutôt qu’attendre.
+
 ## Niveaux de correction
 
 Demandés à l’utilisateur après chaque fusion, ils alimentent l’indicateur « tâches réalisées sans correction majeure » de `parc-report` :

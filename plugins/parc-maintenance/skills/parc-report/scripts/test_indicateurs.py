@@ -27,6 +27,7 @@ def depot(statut: str, correction: str | None = None, ouverte: str | None = None
 CAMPAGNE = {
     "schema": "campagne-parc/1", "nom": "Essai", "objectif": "o", "branche": None,
     "ouverte_le": "2026-11-02T08:00:00+00:00",
+    "suspensions": [{"le": "2026-11-02T11:00:00+00:00", "note": "stop", "reprise_le": "2026-11-02T12:00:00+00:00", "par": "P"}],
     "vagues": [
         {"numero": 1, "validee": {"le": "2026-11-03T00:00:00+00:00", "par": "P", "note": None, "forcee": False}},
         {"numero": 2, "validee": {"le": "2026-11-04T00:00:00+00:00", "par": "P", "note": "x", "forcee": True}},
@@ -48,6 +49,17 @@ JOURNAL = [
     {"date": "2026-12-01", "horodatage": "2026-12-01T06:30:00+00:00", "routine": "ci-rouges", "skill": "ci-failure-diagnostic", "code": 4, "cout_usd": 0.9},
 ]
 
+DIAGNOSTICS = [
+    {"type": "diagnostic", "id": "a1", "le": "2026-11-10T08:00:00+00:00", "depot": "a", "niveau": "etablie", "cause": "c"},
+    {"type": "diagnostic", "id": "a2", "le": "2026-11-11T08:00:00+00:00", "depot": "b", "niveau": "etablie", "cause": "c"},
+    {"type": "diagnostic", "id": "a3", "le": "2026-11-12T08:00:00+00:00", "depot": "c", "niveau": "probable", "cause": "c"},
+    {"type": "diagnostic", "id": "a4", "le": "2026-11-13T08:00:00+00:00", "depot": "d", "niveau": "a-verifier", "cause": "c"},
+    {"type": "verdict", "id": "a1", "le": "2026-11-14T08:00:00+00:00", "verdict": "infirme"},
+    {"type": "verdict", "id": "a1", "le": "2026-11-15T08:00:00+00:00", "verdict": "confirme"},
+    {"type": "verdict", "id": "a2", "le": "2026-11-15T08:00:00+00:00", "verdict": "confirme"},
+    {"type": "verdict", "id": "a3", "le": "2026-11-15T08:00:00+00:00", "verdict": "infirme"},
+]
+
 
 def lancer(*args: str) -> tuple[int, str]:
     sortie = io.StringIO()
@@ -67,12 +79,16 @@ class Indicateurs(unittest.TestCase):
         (self.base / "_routines").mkdir()
         lignes = [json.dumps(e) for e in JOURNAL] + ["pas du json"]
         (self.base / "_routines" / "journal-routines.jsonl").write_text("\n".join(lignes) + "\n", encoding="utf-8")
+        (self.base / "_diagnostics").mkdir()
+        (self.base / "_diagnostics" / "diagnostics.jsonl").write_text(
+            "\n".join(json.dumps(e) for e in DIAGNOSTICS) + "\n", encoding="utf-8")
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
     def resultat(self, *extra: str) -> dict:
-        code, texte = lancer("--campagnes", self.base, "--journaux", self.base / "_routines", "--json", *extra)
+        code, texte = lancer("--campagnes", self.base, "--journaux", self.base / "_routines",
+                             "--diagnostics", self.base / "_diagnostics", "--json", *extra)
         self.assertEqual(code, 0)
         return json.loads(texte)
 
@@ -85,6 +101,7 @@ class Indicateurs(unittest.TestCase):
         self.assertEqual((c["delai_median_heures"], c["delais_mesures"]), (4.0, 3))
         self.assertEqual((c["vagues_validees"], c["vagues_forcees"]), (2, 1))
         self.assertEqual(c["interventions_humaines"], 3)
+        self.assertEqual(c["arrets_urgence"], 1)
 
     def test_routines(self) -> None:
         r = self.resultat()["routines"]
@@ -100,7 +117,16 @@ class Indicateurs(unittest.TestCase):
         resultat = self.resultat()
         self.assertTrue(any("pas un dossier" in i for i in resultat["ignores"]))
         self.assertIn("1 lignes de journal illisibles", resultat["ignores"])
-        self.assertIn("Taux de diagnostics confirmés", resultat["non_mesures"])
+        self.assertNotIn("Taux de diagnostics confirmés", resultat["non_mesures"])
+
+    def test_diagnostics(self) -> None:
+        d = self.resultat()["diagnostics"]
+        self.assertEqual((d["diagnostics"], d["confirmes"], d["infirmes"], d["non_tranches"]), (4, 2, 1, 1))
+        self.assertEqual(d["taux_confirmes"], 0.667)
+        self.assertEqual(d["taux_par_niveau"], {"etablie": 1.0, "probable": 0.0, "a-verifier": None})
+        code, texte = lancer("--diagnostics", self.base / "_diagnostics")
+        self.assertEqual(code, 0)
+        self.assertIn("| Diagnostics confirmés | 67 % (confirmés 2, infirmés 1, non tranchés 1) |", texte)
 
     def test_periode(self) -> None:
         resultat = self.resultat("--depuis", "2026-11-29", "--jusqu-a", "2026-11-30")
@@ -114,6 +140,7 @@ class Indicateurs(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("| PR fusionnées sans correction majeure | Je ne sais pas", texte)
         self.assertIn("Aucun passage de routine", texte)
+        self.assertIn("Diagnostics confirmés : Je ne sais pas", texte)
 
     def test_markdown(self) -> None:
         code, texte = lancer("--campagnes", self.base, "--journaux", self.base / "_routines")

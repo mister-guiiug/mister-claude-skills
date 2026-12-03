@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Indicateurs de la maintenance outillée du parc.
 
-Lit les dossiers de campagne (`campagne.json`, schéma `campagne-parc/1`) et
-les journaux de routines (`journal-routines.jsonl`), et calcule ce qui peut
+Lit les dossiers de campagne (`campagne.json`, schéma `campagne-parc/1`), les
+journaux de routines (`journal-routines.jsonl`) et le journal des diagnostics
+(`diagnostics.jsonl`, tenu par ci-failure-diagnostic), et calcule ce qui peut
 l'être. Dit aussi ce qui ne peut pas l'être, au lieu de l'estimer.
 
 Lit des fichiers, n'appelle pas le réseau, n'écrit rien.
@@ -12,6 +13,7 @@ Sans dépendance externe. Utilisation :
     python indicateurs.py --campagnes E:/Src/GithubMisterGuiiuG --journaux E:/Src/GithubMisterGuiiuG/_routines
     python indicateurs.py --campagnes <dossier> --depuis 2026-11-01 --jusqu-a 2026-11-30
     python indicateurs.py --journaux <dossier> --json
+    python indicateurs.py --diagnostics E:/Src/GithubMisterGuiiuG/_diagnostics
 
 Codes de sortie :
     0  indicateurs calculés (éventuellement vides)
@@ -31,8 +33,6 @@ SCHEMA = "campagne-parc/1"
 CORRECTIONS = ("aucune", "mineure", "majeure")
 OUVERTURES = {"pr-ouverte", "ci-rouge", "ci-verte"}
 NON_MESURES = [
-    ("Taux de diagnostics confirmés",
-     "Aucun enregistrement du verdict final des diagnostics ; il faudrait noter, après correction, si la cause annoncée par ci-failure-diagnostic était la bonne"),
     ("Couverture des procédures par les skills",
      "Pas de liste des gestes de maintenance attendus ; la tenir dans la référence de parc-report et la comparer aux skills du plugin"),
     ("Temps de traitement avant et après l’outillage",
@@ -93,6 +93,43 @@ def lire_journaux(fichiers: list[Path], depuis: date | None, jusqua: date | None
     return passages, illisibles
 
 
+def lire_diagnostics(fichiers: list[Path], depuis: date | None, jusqua: date | None) -> list[dict]:
+    """Diagnostics de la période (date du diagnostic), chacun avec son dernier verdict."""
+    diagnostics: dict[str, dict] = {}
+    for fichier in fichiers:
+        try:
+            lignes = fichier.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for ligne in lignes:
+            try:
+                e = json.loads(ligne)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(e, dict) or not e.get("id"):
+                continue
+            if e.get("type") == "diagnostic" and dans_periode(e.get("le"), depuis, jusqua):
+                diagnostics[e["id"]] = e | {"verdict": None}
+            elif e.get("type") == "verdict" and e["id"] in diagnostics:
+                diagnostics[e["id"]]["verdict"] = e.get("verdict")
+    return list(diagnostics.values())
+
+
+def indicateurs_diagnostics(diagnostics: list[dict]) -> dict:
+    def taux(liste: list[dict]) -> float | None:
+        tranches = [d for d in liste if d["verdict"] in ("confirme", "infirme")]
+        return round(sum(1 for d in tranches if d["verdict"] == "confirme") / len(tranches), 3) if tranches else None
+
+    return {
+        "diagnostics": len(diagnostics),
+        "confirmes": sum(1 for d in diagnostics if d["verdict"] == "confirme"),
+        "infirmes": sum(1 for d in diagnostics if d["verdict"] == "infirme"),
+        "non_tranches": sum(1 for d in diagnostics if not d["verdict"]),
+        "taux_confirmes": taux(diagnostics),
+        "taux_par_niveau": {n: taux([d for d in diagnostics if d.get("niveau") == n]) for n in ("etablie", "probable", "a-verifier")},
+    }
+
+
 def duree_heures(depot: dict) -> float | None:
     historique = depot.get("historique") or []
     ouverte = next((h["le"] for h in historique if h.get("statut") in OUVERTURES), None)
@@ -108,6 +145,7 @@ def indicateurs_campagnes(campagnes: list[dict]) -> dict:
     corrections = {c: sum(1 for d in fusionnes if d.get("correction") == c) for c in CORRECTIONS}
     renseignees = sum(corrections.values())
     durees = [h for h in (duree_heures(d) for d in fusionnes) if h is not None]
+    suspensions = sum(len(c.get("suspensions") or []) + (1 if c.get("suspendue") else 0) for c in campagnes)
     vagues = [v for c in campagnes for v in (c.get("vagues") or [])]
     validees = [v for v in vagues if v.get("validee")]
     forcees = sum(1 for v in validees if v["validee"].get("forcee"))
@@ -124,6 +162,7 @@ def indicateurs_campagnes(campagnes: list[dict]) -> dict:
         "vagues_validees": len(validees),
         "vagues_forcees": forcees,
         "interventions_humaines": len(validees) + corrections["mineure"] + corrections["majeure"],
+        "arrets_urgence": suspensions,
     }
 
 
@@ -168,6 +207,24 @@ def rendre_markdown(resultat: dict) -> str:
         f"| Interventions humaines | {c['interventions_humaines']} (vagues validées {c['vagues_validees']}, dont forcées {c['vagues_forcees']}, "
         f"plus les PR corrigées) |",
         f"| Dépôts traités | {c['depots']} : fusionnés {c['fusionnes']}, écartés {c['ecartes']} |",
+        f"| Arrêts d’urgence | {c['arrets_urgence']} |",
+        "",
+        "## Diagnostics",
+        "",
+    ]
+    d = resultat["diagnostics"]
+    if d["diagnostics"]:
+        niveaux = ", ".join(f"{n} {pourcentage(v)}" for n, v in d["taux_par_niveau"].items())
+        lignes += [
+            "| Indicateur | Valeur |",
+            "| --- | --- |",
+            f"| Diagnostics confirmés | {pourcentage(d['taux_confirmes'])} (confirmés {d['confirmes']}, infirmés {d['infirmes']}, "
+            f"non tranchés {d['non_tranches']}) |",
+            f"| Par niveau annoncé | {niveaux} |",
+        ]
+    else:
+        lignes.append("Diagnostics confirmés : Je ne sais pas, aucun diagnostic au journal sur la période.")
+    lignes += [
         "",
         "## Routines",
         "",
@@ -193,15 +250,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Indicateurs de la maintenance outillée du parc.")
     parser.add_argument("--campagnes", type=Path, nargs="*", default=[], help="fichiers campagne.json ou dossiers à parcourir")
     parser.add_argument("--journaux", type=Path, nargs="*", default=[], help="fichiers journal-routines.jsonl ou dossiers")
+    parser.add_argument("--diagnostics", type=Path, nargs="*", default=[], help="fichiers diagnostics.jsonl ou dossiers")
     parser.add_argument("--depuis", type=date.fromisoformat, help="AAAA-MM-JJ inclus")
     parser.add_argument("--jusqu-a", dest="jusqua", type=date.fromisoformat, help="AAAA-MM-JJ inclus")
     parser.add_argument("--json", action="store_true", help="sortie JSON")
     args = parser.parse_args(argv)
 
-    if not args.campagnes and not args.journaux:
-        print("ERREUR : donner --campagnes, --journaux, ou les deux")
+    if not args.campagnes and not args.journaux and not args.diagnostics:
+        print("ERREUR : donner au moins --campagnes, --journaux ou --diagnostics")
         return 2
-    absents = [str(p) for p in args.campagnes + args.journaux if not p.exists()]
+    absents = [str(p) for p in args.campagnes + args.journaux + args.diagnostics if not p.exists()]
     if absents:
         print(f"ERREUR : introuvable : {', '.join(absents)}")
         return 2
@@ -218,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
                     "jusqu_a": args.jusqua.isoformat() if args.jusqua else None},
         "campagnes": indicateurs_campagnes(campagnes),
         "routines": indicateurs_routines(passages),
+        "diagnostics": indicateurs_diagnostics(lire_diagnostics(trouver(args.diagnostics, "diagnostics.jsonl"), args.depuis, args.jusqua)),
         "non_mesures": [nom for nom, _ in NON_MESURES],
         "ignores": ignores,
     }

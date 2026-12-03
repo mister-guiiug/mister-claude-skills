@@ -38,6 +38,8 @@ Ce sont des plafonds, pas des estimations : lire le coût réel dans `journal-ro
 
 ## Pannes connues
 
+Avant de chercher plus loin, lancer `parc-doctor` dans le même contexte que la routine (même compte, même `PATH`) : il reconnaît les deux pannes ci-dessous.
+
 - **Code 3, « 401 Invalid bearer token »** dans le `.erreur.txt` : la routine a été lancée depuis une session Claude Code, dont elle hérite les variables `ANTHROPIC_AUTH_TOKEN` et `ANTHROPIC_BASE_URL`. Lancée depuis un terminal ou le planificateur, elle utilise la connexion de `claude` et ce problème disparaît. Pour un essai depuis une session : `env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL python run_routine.py ...`.
 - **Code 3, « Le fichier spécifié est introuvable »** sous Windows : `claude` n’est pas dans le `PATH` du compte qui lance la tâche. Donner le chemin complet avec `--claude`.
 

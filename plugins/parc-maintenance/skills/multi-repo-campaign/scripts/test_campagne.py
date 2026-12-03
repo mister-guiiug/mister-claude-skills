@@ -148,6 +148,70 @@ class Campagne(unittest.TestCase):
         self.assertIn("## Vague 1, validée le", texte)
         self.assertEqual(lancer("suivant", self.d), (0, "Toutes les vagues sont validées : lancer « bilan ».\n"))
 
+    def faux_gh(self, reponses: dict) -> str:
+        script = Path(self.tmp.name) / "faux_gh_attente.py"
+        script.write_text(
+            "import json, sys\n"
+            f"R = json.loads({json.dumps(json.dumps(reponses))})\n"
+            "print(json.dumps(R.get(sys.argv[3], {'state': 'OPEN'})))\n",
+            encoding="utf-8",
+        )
+        return f"{Path(sys.executable).as_posix()} {script.as_posix()}"
+
+    def test_arret_d_urgence(self) -> None:
+        lancer("ajouter", self.d, "--vague", "1", "a", "b", "c")
+        lancer("marquer", self.d, "a", "pr-ouverte", "--pr", PR.format("a"))
+        lancer("marquer", self.d, "b", "en-cours")
+        code, texte = lancer("suspendre", self.d, "--note", "demande de l'utilisateur")
+        self.assertEqual(code, 0)
+        self.assertIn(PR.format("a"), texte)
+        self.assertIn("- b", texte)
+        self.assertEqual(lancer("suspendre", self.d, "--note", "x")[0], 2)
+        code, texte = lancer("suivant", self.d)
+        self.assertEqual(code, 3)
+        self.assertIn("suspendue", texte)
+        self.assertEqual(lancer("marquer", self.d, "c", "en-cours")[0], 2)
+        # Une PR ouverte juste avant l'arrêt s'enregistre encore, pour figurer dans la liste.
+        self.assertEqual(lancer("marquer", self.d, "b", "pr-ouverte", "--pr", PR.format("b"))[0], 0)
+        self.assertEqual(lancer("valider", self.d, "1", "--par", "P", "--forcer", "--note", "x")[0], 2)
+        self.assertIn("SUSPENDUE", lancer("etat", self.d)[1])
+        self.assertEqual(lancer("reprendre", self.d, "--par", "Prénom")[0], 0)
+        self.assertEqual(lancer("reprendre", self.d, "--par", "Prénom")[0], 2)
+        self.assertEqual(lancer("marquer", self.d, "c", "en-cours")[0], 0)
+        self.assertEqual(self.donnees()["suspensions"][0]["par"], "Prénom")
+        self.assertIn("Arrêts d'urgence : 1.", lancer("bilan", self.d)[1])
+
+    def test_attente_plafonnee(self) -> None:
+        lancer("ajouter", self.d, "--vague", "1", "a")
+        lancer("marquer", self.d, "a", "pr-ouverte", "--pr", PR.format("a"))
+        temps = [0.0]
+        siestes = []
+        ancien = (campagne.dormir, campagne.horloge)
+        campagne.dormir = lambda s: (siestes.append(s), temps.__setitem__(0, temps[0] + s))
+        campagne.horloge = lambda: temps[0]
+        try:
+            code, texte = lancer("relever", self.d, "--gh", self.faux_gh({}), "--attendre", "3", "--intervalle", "60")
+        finally:
+            campagne.dormir, campagne.horloge = ancien
+        self.assertEqual(code, 0)
+        self.assertEqual(siestes, [60, 60, 60])
+        self.assertIn("Attente arrêtée après 4 relevés", texte)
+        self.assertEqual(lancer("relever", self.d, "--attendre", "61")[0], 2)
+        self.assertEqual(lancer("relever", self.d, "--attendre", "5", "--intervalle", "10")[0], 2)
+
+    def test_attente_finit_des_que_la_ci_conclut(self) -> None:
+        lancer("ajouter", self.d, "--vague", "1", "a")
+        lancer("marquer", self.d, "a", "pr-ouverte", "--pr", PR.format("a"))
+        gh = self.faux_gh({PR.format("a"): {"state": "OPEN", "statusCheckRollup": [{"conclusion": "SUCCESS"}]}})
+        ancien = campagne.dormir
+        campagne.dormir = lambda s: self.fail("aucune attente quand la CI a conclu")
+        try:
+            code, texte = lancer("relever", self.d, "--gh", gh, "--attendre", "10")
+        finally:
+            campagne.dormir = ancien
+        self.assertEqual(code, 0)
+        self.assertIn("a : ci-verte", texte)
+
     def test_dossier_absent(self) -> None:
         code, texte = lancer("etat", Path(self.tmp.name) / "rien")
         self.assertEqual(code, 2)
