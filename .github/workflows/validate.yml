@@ -41,3 +41,4 @@ jobs:
           claude plugin validate . --strict
           claude plugin validate plugins/career-skills --strict
           claude plugin validate plugins/business-team --strict
+          claude plugin validate plugins/parc-maintenance --strict

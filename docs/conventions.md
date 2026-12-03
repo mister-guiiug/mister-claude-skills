@@ -98,6 +98,29 @@ Règles :
 - Le corps contient les consignes de l’agent, avec une section sur ce qu’il ne fait pas.
 - Un plugin qui a son propre `CHANGELOG.md` y suit sa version, sinon il suit celui de la racine.
 
+## Niveau d’autonomie
+
+Une skill qui agit sur autre chose que la conversation déclare ce qu’elle a le droit de faire, sous `metadata` :
+
+```yaml
+metadata:
+  version: "1.0.0"
+  updated: "2026-12-03"
+  autonomie: "N1"
+```
+
+| Niveau | Ce que la skill et ses agents peuvent faire |
+| --- | --- |
+| `N1` | lire, analyser et rédiger, sans rien modifier hors de la conversation |
+| `N2` | écrire sur une branche et ouvrir une Pull Request, sans fusion ni publication |
+| `N3` | agir directement sur une plateforme ou un dépôt partagé |
+
+Un plugin peut avoir un plafond, dans `AUTONOMIE_MAX` de `scripts/validate_structure.py`. Le validateur exige alors `metadata.autonomie` sur chacune de ses skills, refuse qu’elle dépasse le plafond, et, pour un plafond N1, refuse un agent qui garde `Write`, `Edit` ou `NotebookEdit`. Retirer ces outils par `disallowedTools` plutôt que lister `tools` : l’agent garde ainsi les outils des serveurs MCP de l’utilisateur, dont le nom n’est pas connu d’avance.
+
+`Bash` reste permis en N1, pour les commandes de lecture comme `gh run view` : ce sont les consignes de l’agent qui interdisent les commandes qui écrivent. Le dire dans la section « Ce que tu ne fais pas ».
+
+Plafonds actuels : `parc-maintenance` en N1.
+
 ## Avant de committer
 
 ```bash
