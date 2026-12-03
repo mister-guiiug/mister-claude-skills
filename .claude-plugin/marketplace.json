@@ -3,7 +3,7 @@
   "owner": {
     "name": "mister-guiiug"
   },
-  "description": "Plugins Claude de mister-guiiug : carrière et personal branding d’un profil IT senior, équipe d’agents pour étudier et lancer une activité.",
+  "description": "Plugins Claude de mister-guiiug : carrière et personal branding d’un profil IT senior, équipe d’agents pour étudier et lancer une activité, maintenance du parc de dépôts GitHub mister-guiiug.",
   "plugins": [
     {
       "name": "career-skills",
@@ -14,6 +14,11 @@
       "name": "business-team",
       "source": "./plugins/business-team",
       "description": "5 sous-agents et 2 skills pour décider de démarrer une activité puis la lancer : recherche sourcée, chiffres, risques, verdict, fiches produit et posts."
+    },
+    {
+      "name": "parc-maintenance",
+      "source": "./plugins/parc-maintenance",
+      "description": "3 agents et 4 skills en lecture seule pour entretenir le parc de dépôts GitHub mister-guiiug : point du jour, diagnostic des CI rouges, tri des alertes de sécurité, revue indépendante des PR."
     }
   ]
 }

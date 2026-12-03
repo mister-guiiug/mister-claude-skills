@@ -38,6 +38,13 @@ PORTABLE_KEYS = {"name", "description", "license", "compatibility", "metadata", 
 # Clés d'un agent que Claude Code ignore quand l'agent vient d'un plugin.
 PLUGIN_AGENT_UNSUPPORTED_KEYS = {"hooks", "mcpServers", "permissionMode"}
 
+# Niveaux d'autonomie, déclarés par `metadata.autonomie` dans chaque skill.
+AUTONOMIES = ["N1", "N2", "N3"]
+# Plafond par plugin. Un plugin listé ici exige `metadata.autonomie` sur chaque
+# skill, au plus égal au plafond ; s'il est N1, aucun de ses agents ne peut écrire.
+AUTONOMIE_MAX = {"parc-maintenance": "N1"}
+WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")
+
 REQUIRED_SECTIONS = [
     "## Principes non négociables",
     "## Mission",
@@ -173,7 +180,36 @@ def check_em_dash(markdown_file: Path, report: Report) -> None:
             report.error(f"{location}:{line_number} : em dash interdit par AGENTS.md")
 
 
-def check_skill(skill_dir: Path, report: Report) -> str | None:
+def check_autonomy(location: str, plugin: str, fields: dict[str, str], report: Report) -> None:
+    """`metadata.autonomie` connu, et au plus égal au plafond du plugin s'il en a un."""
+    autonomie = fields.get("metadata.autonomie")
+    ceiling = AUTONOMIE_MAX.get(plugin)
+    if not autonomie:
+        if ceiling:
+            report.error(
+                f"{location} : metadata.autonomie absent, obligatoire dans le plugin {plugin} "
+                f"(plafond {ceiling})"
+            )
+        return
+    if autonomie not in AUTONOMIES:
+        report.error(f"{location} : metadata.autonomie '{autonomie}' inconnu, attendu {', '.join(AUTONOMIES)}")
+    elif ceiling and AUTONOMIES.index(autonomie) > AUTONOMIES.index(ceiling):
+        report.error(f"{location} : autonomie {autonomie} au-dessus du plafond {ceiling} du plugin {plugin}")
+
+
+def tool_list(value: str | None) -> list[str]:
+    return [item.strip() for item in (value or "").strip("[]").split(",") if item.strip()]
+
+
+def agent_can_write(fields: dict[str, str]) -> bool:
+    """Un agent sans `tools` hérite de tout, sauf ce que `disallowedTools` retire."""
+    disallowed = set(tool_list(fields.get("disallowedTools")))
+    allowed = tool_list(fields.get("tools"))
+    candidates = [tool for tool in WRITE_TOOLS if not allowed or tool in allowed]
+    return any(tool not in disallowed for tool in candidates)
+
+
+def check_skill(skill_dir: Path, report: Report, plugin: str = "") -> str | None:
     """Valide une skill et retourne son nom si le frontmatter est exploitable."""
     rel = skill_dir.relative_to(ROOT).as_posix()
     skill_file = skill_dir / "SKILL.md"
@@ -211,6 +247,8 @@ def check_skill(skill_dir: Path, report: Report) -> str | None:
     elif not UPDATED_PATTERN.match(updated):
         report.error(f"{rel}/SKILL.md : metadata.updated '{updated}' non conforme au format AAAA-MM-JJ")
 
+    check_autonomy(f"{rel}/SKILL.md", plugin, fields, report)
+
     for section in REQUIRED_SECTIONS:
         if section not in text:
             report.warn(f"{rel}/SKILL.md : section conseillée absente, {section}")
@@ -235,7 +273,7 @@ def check_skill(skill_dir: Path, report: Report) -> str | None:
     return name
 
 
-def check_agent(agent_file: Path, report: Report) -> str | None:
+def check_agent(agent_file: Path, report: Report, plugin: str = "") -> str | None:
     """Valide un agent de plugin et retourne son nom si le frontmatter est exploitable."""
     rel = agent_file.relative_to(ROOT).as_posix()
     text = agent_file.read_text(encoding="utf-8")
@@ -249,6 +287,12 @@ def check_agent(agent_file: Path, report: Report) -> str | None:
     for key in fields:
         if key in PLUGIN_AGENT_UNSUPPORTED_KEYS:
             report.error(f"{rel} : clé '{key}' ignorée par Claude Code pour un agent de plugin")
+
+    if AUTONOMIE_MAX.get(plugin) == "N1" and agent_can_write(fields):
+        report.error(
+            f"{rel} : le plugin {plugin} est en lecture seule (N1), l'agent doit retirer "
+            f"{', '.join(WRITE_TOOLS)} par tools ou disallowedTools"
+        )
 
     body = text.split("---", 2)[-1].strip()
     if not body:
@@ -426,11 +470,11 @@ def main() -> int:
 
         skill_names: list[str] = []
         for skill_dir in skill_dirs:
-            name = check_skill(skill_dir, report)
+            name = check_skill(skill_dir, report, plugin_dir.name)
             if name:
                 skill_names.append(name)
         for agent_file in agent_files:
-            name = check_agent(agent_file, report)
+            name = check_agent(agent_file, report, plugin_dir.name)
             if name:
                 indexed.append(("agent", name))
 

@@ -23,13 +23,19 @@ plugins/
     skills/etude-opportunite/          décider de démarrer ou non
     skills/lancement-produit/          lancer une fois décidé
     evals/
+  parc-maintenance/
+    .claude-plugin/plugin.json
+    CHANGELOG.md
+    agents/                            les 3 agents, aucun n’écrit
+    skills/                            les 4 skills en lecture seule
+    evals/
 docs/
 examples/
 scripts/
 .github/workflows/
 ```
 
-`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team).
+`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 3 agents et 4 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
 
 ## Installation
 
@@ -184,6 +190,31 @@ Budget 5 000 €, 2 jours par semaine, viser 2 000 € de marge par mois sous 12
 
 Sans plugin, copier `plugins/business-team/agents/*.md` dans `~/.claude/agents/` ou dans le `.claude/agents/` d’un projet, et les dossiers de `skills/` dans `.claude/skills/`. Les agents s’appellent alors sans préfixe, `enqueteur` au lieu de `business-team:enqueteur` : adapter les noms dans la skill. Les scripts d’installation ne copient que `career-skills`.
 
+## Plugin parc-maintenance
+
+Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guiiug` : savoir ce qui ne va pas, comprendre une panne, trier les alertes, relire une PR avant de la fusionner. Ce premier lot est en **lecture seule** (autonomie N1) : aucun agent ne peut écrire de fichier, et les consignes interdisent toute commande qui relance, pousse, commente ou fusionne. Les décisions restent au propriétaire du parc.
+
+```text
+/plugin install parc-maintenance@mister-guiiug
+```
+
+Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister-parc` s’il est connecté (`claude mcp add --transport http mister-parc https://mister-parc-mcp.fastmcp.app/mcp`, réservé aux membres de l’organisation Horizon), sinon les fichiers publics du [tableau de bord](https://mister-guiiug.github.io/parc-dashboard/), et `gh` en lecture pour revérifier.
+
+| Agent           | Métier                                                                   | Outils                      |
+| --------------- | ------------------------------------------------------------------------ | --------------------------- |
+| `parc-lead`     | Point d’entrée : fait le point, priorise, dit qui traite quoi            | tout sauf l’écriture        |
+| `ci-doctor`     | CI rouges, sites qui ne fonctionnent pas, production en retard sur `main` | tout sauf l’écriture        |
+| `parc-reviewer` | Relit une PR qu’il n’a pas écrite, avis gradué                           | tout sauf l’écriture et les agents |
+
+| Skill                   | Usage                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `parc-triage`           | Point du jour ou de la semaine, daté, avec ce que le réparateur du tableau de bord couvre déjà |
+| `ci-failure-diagnostic` | Cause d’un workflow rouge prouvée par le journal, origine application ou socle             |
+| `security-alert-triage` | Alertes Dependabot et CodeQL triées par exposition réelle, regroupées par paquet           |
+| `pr-review`             | Revue selon les règles du compte, constats gradués, avis                                   |
+
+Chaque skill déclare son niveau d’autonomie dans `metadata.autonomie`, et le validateur refuse qu’une skill dépasse le plafond du plugin ou qu’un de ses agents garde un outil d’écriture. Les lots suivants (montées de versions, migration des consommateurs du socle, campagnes multi-dépôts, routines planifiées) ouvriront des PR sans jamais les fusionner.
+
 ## Tooling
 
 | Commande                                                       | Usage                                                                                  |
@@ -194,6 +225,7 @@ Sans plugin, copier `plugins/business-team/agents/*.md` dans `~/.claude/agents/`
 | `claude plugin validate . --strict`                            | Valide la place de marché, rejoué en CI                                                |
 | `claude plugin validate plugins/career-skills --strict`        | Valide le plugin et ses skills, rejoué en CI                                           |
 | `claude plugin validate plugins/business-team --strict`        | Valide le plugin, ses agents et ses skills, rejoué en CI                               |
+| `claude plugin validate plugins/parc-maintenance --strict`     | Valide le plugin, ses agents et ses skills, rejoué en CI                               |
 | `bash scripts/install.sh`                                      | Installe les skills dans `~/.claude/skills`                                            |
 | `powershell -ExecutionPolicy Bypass -File scripts/install.ps1` | Installe les skills sous Windows                                                       |
 

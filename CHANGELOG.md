@@ -4,17 +4,19 @@ Toutes les évolutions notables de ce dépôt. Le format suit une logique proche
 
 ## [Non publié]
 
-Ce fichier suit la version de `career-skills`. Le plugin `business-team` a son propre historique, [plugins/business-team/CHANGELOG.md](plugins/business-team/CHANGELOG.md).
+Ce fichier suit la version de `career-skills`. Les plugins `business-team` et `parc-maintenance` ont leur propre historique, [plugins/business-team/CHANGELOG.md](plugins/business-team/CHANGELOG.md) et [plugins/parc-maintenance/CHANGELOG.md](plugins/parc-maintenance/CHANGELOG.md).
 
 ### Ajouté
 
 - Deuxième plugin de la place de marché, `business-team` : en 0.1.0, quatre sous-agents (`enqueteur`, `redacteur`, `comptable`, `avocat-du-diable`) et la skill `lancement-produit` ; en 0.2.0, l’agent `stratege` et la skill `etude-opportunite`, pour décider de démarrer ou non une activité. `/plugin install business-team@mister-guiiug`.
 - CI : `claude plugin validate --strict` sur `plugins/business-team`.
+- Troisième plugin, `parc-maintenance` 0.1.0 : agents `parc-lead`, `ci-doctor` et `parc-reviewer`, skills `parc-triage`, `ci-failure-diagnostic`, `security-alert-triage` et `pr-review`, pour entretenir le parc de dépôts GitHub mister-guiiug en lecture seule. `/plugin install parc-maintenance@mister-guiiug`. CI : `claude plugin validate --strict` sur `plugins/parc-maintenance`.
+- Validateur : niveaux d’autonomie. Une skill peut déclarer `metadata.autonomie` (`N1`, `N2` ou `N3`) ; un plugin qui a un plafond (`AUTONOMIE_MAX`, aujourd’hui `parc-maintenance` en N1) l’exige sur chaque skill et refuse qu’elle le dépasse. Dans un plugin N1, un agent qui garde `Write`, `Edit` ou `NotebookEdit` est une erreur.
 
 ### Modifié
 
 - Le validateur parcourt tous les plugins de `plugins/` au lieu du seul `career-skills`. Il contrôle aussi les agents (frontmatter, nom identique au fichier, condition de déclenchement, clés ignorées pour un agent de plugin, em dash) et signale un plugin absent de `marketplace.json`. Un plugin qui a son propre `CHANGELOG.md` y suit sa version, les autres suivent celui de la racine. Le routeur vérifié est la skill `<plugin>-router`, s’il existe.
-- `AGENTS.md` présente les deux plugins et note l’exception de ton des agents `redacteur`, `avocat-du-diable` et `stratege`.
+- `AGENTS.md` présente les trois plugins, le plafond d’autonomie de `parc-maintenance`, et note l’exception de ton des agents `redacteur`, `avocat-du-diable` et `stratege`.
 
 ## [0.5.0] - 2026-10-28
 

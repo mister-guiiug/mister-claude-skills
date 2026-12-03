@@ -1,0 +1,8 @@
+{
+  "name": "parc-maintenance",
+  "description": "Maintenance du parc de dépôts GitHub mister-guiiug : point du jour, diagnostic des CI rouges, tri des alertes de sécurité, revue indépendante des Pull Requests. Lecture seule, rien n’est modifié ni fusionné.",
+  "version": "0.1.0",
+  "author": {
+    "name": "mister-guiiug"
+  }
+}

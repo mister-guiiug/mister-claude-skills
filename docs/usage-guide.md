@@ -71,6 +71,26 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 - `avocat-du-diable` ne propose pas de solution, c’est voulu. Les parades viennent du `stratege`.
 - `business-team` ne recoupe pas `career-skills` : `executive-content-writer` rédige un contenu professionnel au ton sobre, `redacteur` une fiche produit ou un post commercial au tutoiement.
 
+## Entretenir les dépôts mister-guiiug, plugin parc-maintenance
+
+| Besoin | Agent ou skill |
+| --- | --- |
+| Qu’est-ce qui est cassé ou en attente sur le parc, par quoi commencer ? | `parc-triage`, ou l’agent `parc-lead` qui ajoute le plan |
+| Pourquoi ce workflow, ce build ou ce déploiement est rouge ? | `ci-failure-diagnostic` |
+| Ce site répond-il, fonctionne-t-il, est-il à jour de `main` ? | agent `ci-doctor` |
+| Quelles alertes Dependabot ou CodeQL me concernent vraiment ? | `security-alert-triage` |
+| Relire une PR avant de la fusionner | `pr-review`, ou l’agent `parc-reviewer` pour une relecture en contexte neuf |
+
+| Objectif | Enchaînement |
+| --- | --- |
+| Session de maintenance | `parc-lead`, puis `ci-doctor` pour chaque rouge, `security-alert-triage` pour les alertes, `parc-reviewer` pour les PR à fusionner |
+| Corriger une alerte | `security-alert-triage`, PR de correction écrite par toi ou par Renovate, puis `pr-review` |
+
+- Tout le plugin est en lecture seule : il propose les commandes (relance, régénération du lockfile), tu les lances. Fusion, publication du socle et application des rulesets te reviennent toujours.
+- `parc-lead` ne peut pas appeler les autres agents, un sous-agent n’en lance pas d’autre : il rend un plan, et la conversation principale appelle `ci-doctor` ou `parc-reviewer` avec les pièces qu’il a listées.
+- Un relevé du tableau de bord peut avoir plusieurs heures. Au-delà de douze, les skills revérifient le critique avec `gh` et le disent.
+- Pour une PR écrite dans la même conversation, préférer `parc-reviewer` à `pr-review` : la revue n’est indépendante que dans un contexte neuf.
+
 ## Bonnes pratiques
 
 1. Fournir des faits bruts, y compris ce qui n’a pas fonctionné.
