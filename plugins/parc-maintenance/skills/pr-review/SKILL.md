@@ -2,7 +2,7 @@
 name: pr-review
 description: "Relit une Pull Request d’un dépôt mister-guiiug sans l’avoir écrite, selon les règles du compte : signature d’assistant, origine des configs, doublon du socle, secrets des workflows, lockfile, changeset, tests et CI. Constats localisés et gradués, avis à valider. Utiliser quand l’utilisateur veut une revue, une relecture ou un second avis sur une PR, une branche ou un diff avant de fusionner."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   updated: "2026-12-03"
   autonomie: "N1"
 ---

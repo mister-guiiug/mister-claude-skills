@@ -2,7 +2,7 @@
 name: ci-failure-diagnostic
 description: "Diagnostique un workflow GitHub Actions rouge d’un dépôt mister-guiiug à partir de son journal : échecs regroupés, cause probable avec la ligne qui la prouve, origine dans l’application ou dans un workflow réutilisable du socle, action corrective à valider. Utiliser quand l’utilisateur demande pourquoi une CI, un build, un déploiement ou un workflow échoue, ou partage le lien d’un run en échec."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   updated: "2026-12-03"
   autonomie: "N1"
 ---
@@ -66,7 +66,7 @@ Pour savoir quoi traiter sur l’ensemble du parc, utiliser `parc-triage`. Pour 
 2. **Le run** : tableau des faits.
 3. **La preuve** : extrait du journal, lignes numérotées, secrets masqués.
 4. **Analyse** : origine, classe, éléments pour et contre, motif commun.
-5. **Action proposée** : où, quoi, commande, qui (l’utilisateur ou un agent N2 quand il existera).
+5. **Action proposée** : où, quoi, commande, qui (l’utilisateur, ou l’agent `upgrade-runner` sur sa demande).
 6. **Ce qui reste à vérifier**.
 
 ## Checklist qualité avant réponse

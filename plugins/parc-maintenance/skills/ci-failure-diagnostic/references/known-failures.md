@@ -4,7 +4,7 @@ Relevé le 2026-12-03 à partir de l’`AGENTS.md` de l’espace de travail et d
 
 | Panne | Signe à chercher dans le journal | Origine | Action habituelle |
 | --- | --- | --- | --- |
-| Lockfile écrit par npm 11 | `npm ci` refuse le lockfile au premier push ; message exact non relevé, chercher `libc` | application | régénérer `package-lock.json` avec npm 10, la version du runner |
+| Lockfile désynchronisé | le job de contrôle du lockfile du workflow réutilisable échoue avant `npm ci`, ou `npm ci` refuse le lockfile | application | régénérer `package-lock.json` sous la version de Node de `.nvmrc`, celle du runner (Node 26 et son npm au relevé du 2026-12-03) |
 | `npx github:` refusé | `EALLOWGIT` | appelant | placer `--allow-git=root` avant le paquet |
 | Pages publie le README | site en ligne qui affiche le README, ou `404` après un PUT sur un dépôt neuf | réglages GitHub | créer Pages par un POST, puis passer la source en workflow par un PUT |
 | `uses:` vers un dépôt renommé | `Unable to resolve action` ou workflow introuvable | appelant | pointer vers le nouveau nom, GitHub ne redirige pas les `uses:` |

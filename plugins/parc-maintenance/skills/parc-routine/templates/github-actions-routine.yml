@@ -1,0 +1,62 @@
+# Routine planifiée du parc mister-guiiug, avec le plugin parc-maintenance.
+#
+# Modèle à copier dans .github/workflows/ d'un dépôt d'outillage du compte.
+# Secret requis : ANTHROPIC_API_KEY. Non exécuté tel quel avant d'être copié :
+# vérifier le premier passage, et les majeures des actions avec Renovate.
+#
+# La routine lit, ne publie rien : le rapport part dans le résumé du job et en
+# artefact. Une ALERTE ne fait pas échouer le job ; un code 2, 3 ou 4, si.
+name: Routine du parc
+
+on:
+  schedule:
+    - cron: "30 6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      routine:
+        description: "triage-quotidien, ci-rouges, alertes-securite ou prs-en-attente"
+        default: triage-quotidien
+
+permissions:
+  contents: read
+
+jobs:
+  routine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: mister-guiiug/mister-claude-skills
+          path: mister-claude-skills
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15.2"
+
+      - name: Installer Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Lancer la routine
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          ROUTINE: ${{ inputs.routine || 'triage-quotidien' }}
+        run: |
+          set +e
+          python mister-claude-skills/plugins/parc-maintenance/skills/parc-routine/scripts/run_routine.py \
+            --routine "$ROUTINE" --sortie rapports \
+            --plugin-dir mister-claude-skills/plugins/parc-maintenance --budget 2
+          code=$?
+          cat rapports/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          if [ "$code" -eq 1 ]; then echo "::warning::$ROUTINE : ALERTE, voir le résumé du job"; fi
+          if [ "$code" -ge 2 ]; then exit "$code"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapports-routine
+          path: rapports/
+          retention-days: 30

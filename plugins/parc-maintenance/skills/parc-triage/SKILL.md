@@ -2,7 +2,7 @@
 name: parc-triage
 description: "Fait le point sur le parc de dépôts GitHub mister-guiiug à partir du relevé du tableau de bord : ce qui est rouge, ce qui attend une décision, ce qui relève de l’entretien, dans l’ordre où le traiter et avec la skill ou la personne à qui le confier. Utiliser quand l’utilisateur demande quoi faire sur ses dépôts, l’état du parc, ou le point du jour ou de la semaine."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   updated: "2026-12-03"
   autonomie: "N1"
 ---

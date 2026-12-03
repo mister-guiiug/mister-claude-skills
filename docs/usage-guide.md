@@ -80,16 +80,28 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Ce site répond-il, fonctionne-t-il, est-il à jour de `main` ? | agent `ci-doctor` |
 | Quelles alertes Dependabot ou CodeQL me concernent vraiment ? | `security-alert-triage` |
 | Relire une PR avant de la fusionner | `pr-review`, ou l’agent `parc-reviewer` pour une relecture en contexte neuf |
+| Monter une dépendance après arbitrage | `dependency-upgrade`, ou l’agent `upgrade-runner` |
+| Passer les apps à la nouvelle version du socle | `consumer-migration`, ou l’agent `upgrade-runner` |
+| Changer le socle `dev-pwa-config` ou préparer sa release | agent `socle-steward` |
+| Quel code répété mériterait de monter dans le socle ? | `promotion-scout` |
+| Mes dépôts respectent-ils les conventions du parc ? | `repo-conformity-audit` |
+| Ma documentation affirme-t-elle encore des choses vraies ? | `doc-drift-check` |
+| Un même changement sur plus de trois dépôts | `multi-repo-campaign` |
+| Recevoir le point du parc sans rien lancer | `parc-routine` |
+| L’outillage vaut-il ce qu’il coûte ? | `parc-report` |
 
 | Objectif | Enchaînement |
 | --- | --- |
 | Session de maintenance | `parc-lead`, puis `ci-doctor` pour chaque rouge, `security-alert-triage` pour les alertes, `parc-reviewer` pour les PR à fusionner |
-| Corriger une alerte | `security-alert-triage`, PR de correction écrite par toi ou par Renovate, puis `pr-review` |
+| Corriger une alerte | `security-alert-triage`, PR de correction par `dependency-upgrade` ou Renovate, puis `pr-review` |
+| Nouvelle version du socle | `socle-steward` prépare la PR de release, tu publies, puis `multi-repo-campaign` mène `consumer-migration` par vagues, `parc-reviewer` relit chaque PR |
+| Bilan mensuel | `parc-routine` tourne chaque jour, `parc-report` fait le bilan du mois |
 
-- Tout le plugin est en lecture seule : il propose les commandes (relance, régénération du lockfile), tu les lances. Fusion, publication du socle et application des rulesets te reviennent toujours.
-- `parc-lead` ne peut pas appeler les autres agents, un sous-agent n’en lance pas d’autre : il rend un plan, et la conversation principale appelle `ci-doctor` ou `parc-reviewer` avec les pièces qu’il a listées.
+- Plafond N2 : les agents ouvrent des PR, tu les fusionnes. Publication du socle, application des rulesets et validation des vagues de campagne te reviennent toujours. La garde du plugin bloque ces gestes, même dans ta propre session ; `PARC_MAINTENANCE_GARDE=desactive` la lève.
+- `parc-lead` ne peut pas appeler les autres agents, un sous-agent n’en lance pas d’autre : il rend un plan, et la conversation principale appelle `ci-doctor`, `parc-reviewer`, `upgrade-runner` ou `socle-steward` avec les pièces qu’il a listées.
 - Un relevé du tableau de bord peut avoir plusieurs heures. Au-delà de douze, les skills revérifient le critique avec `gh` et le disent.
 - Pour une PR écrite dans la même conversation, préférer `parc-reviewer` à `pr-review` : la revue n’est indépendante que dans un contexte neuf.
+- Les dossiers de campagne vivent sous la racine de l’espace de travail, en `_sujet-<nom>/`, et les rapports de routines hors des dépôts publics.
 
 ## Bonnes pratiques
 
