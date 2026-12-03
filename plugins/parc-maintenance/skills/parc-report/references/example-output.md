@@ -12,6 +12,14 @@
 | Délai médian de la PR ouverte à la fusion | 18.5 h (14 PR) |
 | Interventions humaines | 6 (vagues validées 3, dont forcées 0, plus les PR corrigées) |
 | Dépôts traités | 15 : fusionnés 14, écartés 1 |
+| Arrêts d’urgence | 0 |
+
+## Diagnostics
+
+| Indicateur | Valeur |
+| --- | --- |
+| Diagnostics confirmés | 83 % (confirmés 5, infirmés 1, non tranchés 3) |
+| Par niveau annoncé | etablie 100 %, probable 50 %, a-verifier Je ne sais pas |
 
 ## Routines
 
@@ -24,7 +32,6 @@ Coût total connu : 8.40 $.
 
 ## Non mesuré
 
-- **Taux de diagnostics confirmés** : Je ne sais pas. Aucun verdict final n’est enregistré.
 - **Couverture des procédures par les skills** : Je ne sais pas. La liste des gestes attendus n’existe pas.
 - **Temps de traitement avant et après l’outillage** : Je ne sais pas. Aucune mesure d’avant.
 
@@ -32,6 +39,6 @@ Coût total connu : 8.40 $.
 
 Le taux de 92 % porte sur 12 PR renseignées sur 14 : correct, mais l’échantillon reste petit pour décider d’un niveau d’autonomie.
 
-1. Renseigner la correction des 2 PR fusionnées qui n’en ont pas (`campagne.py marquer ... --correction`).
+1. Renseigner la correction des 2 PR fusionnées qui n’en ont pas (`campagne.py marquer ... --correction`), et clore les 3 diagnostics non tranchés (`journal_diagnostics.py lister --non-tranches`).
 2. Passer `prs-en-attente` de hebdomadaire à mensuelle, ou baisser son seuil : 4 RAS sur 4 pour 2.10 $.
 3. Garder le niveau N2 : une seule campagne close sur la période.

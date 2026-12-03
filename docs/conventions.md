@@ -119,6 +119,8 @@ Un plugin peut avoir un plafond, dans `AUTONOMIE_MAX` de `scripts/validate_struc
 
 `Bash` reste permis en N1, pour les commandes de lecture comme `gh run view` : ce sont les consignes de l’agent qui interdisent les commandes qui écrivent. Le dire dans la section « Ce que tu ne fais pas ».
 
+N1 n’écrit dans aucun dépôt. Seule exception : les journaux du plugin (rapports de routines, journal des diagnostics), tenus par les scripts des skills dans un dossier `_…` de l’espace de travail, hors de tout dépôt, en ajout seul.
+
 En N2, la consigne ne suffit pas : un crochet `PreToolUse` du plugin bloque les gestes qui dépassent le niveau (fusion, approbation, push forcé ou sur `main`, publication, écriture par l’API). C’est un garde-fou contre l’erreur, pas un bac à sable. Il s’applique à toute session où le plugin est activé, et le dire dans le README.
 
 Plafonds actuels : `parc-maintenance` en N2, avec la garde `plugins/parc-maintenance/hooks/garde.py`. Relever un plafond demande une décision du propriétaire, consignée dans le CHANGELOG du plugin.

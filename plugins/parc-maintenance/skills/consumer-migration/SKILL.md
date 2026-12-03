@@ -2,7 +2,7 @@
 name: consumer-migration
 description: "Migre les applications mister-guiiug vers une version publiée du socle dev-pwa-config : plan tiré de migrate-consumers.mjs, une Pull Request par application avec les pairs alignés et les copies locales remplacées par le module du socle, suivi jusqu’à la dernière fusion. Utiliser quand l’utilisateur vient de publier le socle, veut aligner les consommateurs ou finir une promotion."
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   updated: "2026-12-03"
   autonomie: "N2"
 ---
@@ -12,6 +12,7 @@ metadata:
 ## Principes non négociables
 
 - Autonomie N2 : une branche et une PR par application, jamais de fusion, jamais de push sur `main`, jamais de publication du socle.
+- **Accord explicite et arrêt.** Ouvrir les PR demande un « oui » net à une question précise (dépôts, version, branche) ; un « ça a l’air bien » ou un silence ne valent pas accord. Sur un stop de l’utilisateur, à tout moment : ne plus rien commencer, dire ce qui est déjà poussé ou ouvert, et laisser la fermeture des PR à l’utilisateur.
 - On ne migre que vers une version **publiée** du socle (étiquette `v<x.y.z>` présente, paquet disponible). Une version sur `main` mais non publiée n’atteint personne.
 - « Promouvoir sans migrer, c’est ne pas avoir fini » (règle 2 du `CONTRIBUTING.md` du socle) : quand la version promeut un module, la PR d’application remplace aussi la copie locale par l’import du socle.
 - `migrate-consumers.mjs` sans `--write` ne fait que simuler : toujours commencer par là. Ne pas utiliser `--install`, qui installe tous les clones d’un coup avec le Node courant ; régénérer le lockfile de chaque application avec le npm fourni avec la version de Node de `.nvmrc`.

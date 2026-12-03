@@ -4,7 +4,7 @@ Ce dépôt est une place de marché de trois plugins Claude Code :
 
 - `career-skills` : skills dédiées à l’optimisation LinkedIn, CV, personal branding et contenu professionnel.
 - `business-team` : cinq sous-agents et deux skills pour décider de démarrer une activité, puis la lancer.
-- `parc-maintenance` : cinq agents et douze skills pour entretenir le parc de dépôts GitHub mister-guiiug, des PR au plus, jamais de fusion.
+- `parc-maintenance` : cinq agents et treize skills pour entretenir le parc de dépôts GitHub mister-guiiug, des PR au plus, jamais de fusion.
 
 ## Règles générales
 

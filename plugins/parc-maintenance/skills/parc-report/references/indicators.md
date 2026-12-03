@@ -10,6 +10,14 @@ Les seuils ci-dessous sont des repères de départ, à revoir après trois mois 
 | Délai médian de la PR à la fusion | médiane, sur les PR fusionnées, du premier statut `pr-ouverte`, `ci-rouge` ou `ci-verte` au statut `fusionnee` | au-delà de 72 h | mesure l’attente de la revue humaine autant que la qualité de la PR |
 | Dépôts écartés | dépôts au statut `ecartee` | plus d’un sur cinq | relire les notes : un écart n’est pas forcément un échec |
 | Interventions humaines | vagues validées + PR corrigées (mineure ou majeure) | une validation forcée | une validation par vague est voulue : c’est le garde-fou, pas un coût à réduire |
+| Arrêts d’urgence | suspensions passées et en cours | deux sur une même campagne | un arrêt n’est pas un échec : relire la note, c’est souvent un changement d’avis |
+
+## Diagnostics (`diagnostics.jsonl`)
+
+| Indicateur | Définition | Repère d’attention | Piège |
+| --- | --- | --- | --- |
+| Diagnostics confirmés | confirmés / (confirmés + infirmés), dernier verdict de chaque diagnostic de la période | sous 80 % | les non tranchés sont exclus du taux : les compter, et les faire clore |
+| Par niveau annoncé | même taux pour `etablie`, `probable`, `a-verifier` | une cause `etablie` infirmée | une cause établie qui se révèle fausse dit que la ligne de preuve a été mal lue |
 
 ## Routines (`journal-routines.jsonl`)
 
@@ -23,7 +31,6 @@ Les seuils ci-dessous sont des repères de départ, à revoir après trois mois 
 
 ## Non mesuré, et ce qu’il faudrait enregistrer
 
-- **Taux de diagnostics confirmés** : noter, après chaque correction, si la cause annoncée par `ci-failure-diagnostic` était la bonne.
 - **Couverture des procédures par les skills** : tenir la liste des gestes de maintenance attendus et la comparer aux skills du plugin.
 - **Temps de traitement avant et après l’outillage** : aucune mesure du temps passé avant l’outillage. Le délai des PR sous campagne n’en est qu’une partie.
 

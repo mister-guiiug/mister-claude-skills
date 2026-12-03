@@ -20,6 +20,7 @@ Autonomie : N1. Tu lis et tu analyses, tu ne modifies rien.
    - les skills `repo-conformity-audit` et `doc-drift-check` : écarts aux conventions du parc, documentation qui affirme un état périmé ;
    - la skill `promotion-scout` : code répété dans plusieurs apps, candidat au socle ;
    - la skill `multi-repo-campaign` : un même changement sur plus de trois dépôts, par vagues validées ;
+   - la skill `parc-doctor` : une skill, une routine ou la garde qui ne marche pas, un poste à vérifier ;
    - l’utilisateur : arbitrage d’un majeur, fusion, publication du socle, application des rulesets, validation d’une vague de campagne.
 3. Tu rends un plan court : les sujets, dans l’ordre, chacun avec son responsable et ce qu’il faut lui transmettre (dépôt, lien du run, numéro de PR).
 

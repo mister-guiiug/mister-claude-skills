@@ -12,7 +12,9 @@ Sans dépendance externe. Utilisation :
     python campagne.py ajouter  <dossier> --vague 1 miss-exemple miss-demo
     python campagne.py marquer  <dossier> miss-exemple pr-ouverte --pr https://github.com/o/r/pull/12
     python campagne.py marquer  <dossier> miss-exemple fusionnee --correction aucune
-    python campagne.py relever  <dossier> [--gh "gh"]
+    python campagne.py relever  <dossier> [--gh "gh"] [--attendre 20 --intervalle 60]
+    python campagne.py suspendre <dossier> --note "demande de l'utilisateur"
+    python campagne.py reprendre <dossier> --par "Prénom"
     python campagne.py valider  <dossier> 1 --par "Prénom" [--note "..."] [--forcer]
     python campagne.py suivant  <dossier>
     python campagne.py etat     <dossier>
@@ -21,7 +23,7 @@ Sans dépendance externe. Utilisation :
 Codes de sortie :
     0  fait
     2  commande refusée (dossier absent ou existant, transition interdite, vague inconnue)
-    3  arrêt de validation : la vague courante attend l'utilisateur
+    3  arrêt : la vague courante attend la validation de l'utilisateur, ou la campagne est suspendue
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ import shlex
 import statistics
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -41,6 +44,11 @@ STATUTS = ["a-faire", "en-cours", "pr-ouverte", "ci-rouge", "ci-verte", "fusionn
 TERMINAUX = {"fusionnee", "ecartee"}
 AVEC_PR = {"pr-ouverte", "ci-rouge", "ci-verte", "fusionnee"}
 CORRECTIONS = ["aucune", "mineure", "majeure"]
+OUVERTES = {"pr-ouverte", "ci-rouge", "ci-verte"}
+ATTENTE_MAX_MIN = 60
+INTERVALLE_MIN_S = 30
+dormir = time.sleep
+horloge = time.monotonic
 
 
 class Refus(Exception):
@@ -140,6 +148,8 @@ def marquer(dossier: Path, nom: str, statut: str, pr: str | None, note: str | No
         )
     if depot["statut"] in TERMINAUX:
         raise Refus(f"{nom} est déjà {depot['statut']}")
+    if donnees.get("suspendue") and statut == "en-cours":
+        raise Refus("campagne suspendue : aucun nouveau travail avant « reprendre », sur demande de l'utilisateur")
     if pr:
         depot["pr"] = pr
     if statut in AVEC_PR and not depot["pr"]:
@@ -175,9 +185,8 @@ def statut_depuis_pr(vue: dict) -> str | None:
     return "pr-ouverte"
 
 
-def relever(dossier: Path, gh: str) -> str:
+def relever_une_fois(donnees: dict, gh: str) -> list[str]:
     """Met à jour, en lecture seule côté GitHub, le statut des dépôts qui ont une PR."""
-    donnees = charger(dossier)
     lignes = []
     for nom, depot in donnees["depots"].items():
         if not depot["pr"] or depot["statut"] in TERMINAUX:
@@ -197,13 +206,70 @@ def relever(dossier: Path, gh: str) -> str:
             depot["statut"] = nouveau
             depot["historique"].append({"le": maintenant(), "statut": nouveau, "note": note})
             lignes.append(f"- {nom} : {nouveau}")
-    enregistrer(dossier, donnees)
+    return lignes
+
+
+def relever(dossier: Path, gh: str, attendre: int = 0, intervalle: int = 60) -> str:
+    """Un relevé, ou des relevés répétés tant que des CI tournent, sans jamais dépasser `attendre` minutes."""
+    if attendre < 0 or attendre > ATTENTE_MAX_MIN:
+        raise Refus(f"--attendre va de 0 à {ATTENTE_MAX_MIN} minutes")
+    if intervalle < INTERVALLE_MIN_S:
+        raise Refus(f"--intervalle vaut au moins {INTERVALLE_MIN_S} secondes")
+    debut = horloge()
+    lignes: list[str] = []
+    passes = 0
+    while True:
+        donnees = charger(dossier)
+        lignes += relever_une_fois(donnees, gh)
+        enregistrer(dossier, donnees)
+        passes += 1
+        en_attente = [n for n, d in donnees["depots"].items() if d["statut"] == "pr-ouverte"]
+        if not attendre or not en_attente or donnees.get("suspendue"):
+            break
+        if horloge() - debut + intervalle > attendre * 60:
+            lignes.append(
+                f"Attente arrêtée après {passes} relevés : {len(en_attente)} PR sans CI conclue "
+                f"({', '.join(en_attente)}). Relancer « relever » plus tard."
+            )
+            break
+        dormir(intervalle)
     return "\n".join(lignes) if lignes else "Aucun changement."
+
+
+def suspendre(dossier: Path, note: str) -> str:
+    donnees = charger(dossier)
+    if donnees.get("suspendue"):
+        raise Refus(f"campagne déjà suspendue le {donnees['suspendue']['le'][:10]}")
+    donnees["suspendue"] = {"le": maintenant(), "note": note}
+    enregistrer(dossier, donnees)
+    ouvertes = [(n, d) for n, d in donnees["depots"].items() if d["statut"] in OUVERTES]
+    en_cours = [n for n, d in donnees["depots"].items() if d["statut"] == "en-cours"]
+    lignes = ["Campagne suspendue : plus aucun dépôt ne démarre, « suivant » répond ARRÊT."]
+    if ouvertes:
+        lignes += ["", "PR ouvertes, à fermer ou garder par l'utilisateur :"]
+        lignes += [f"- {n} ({d['statut']}) : {d['pr']}" for n, d in ouvertes]
+    if en_cours:
+        lignes += ["", "Travail commencé sans PR, branches locales à jeter ou garder :"]
+        lignes += [f"- {n}" for n in en_cours]
+    return "\n".join(lignes)
+
+
+def reprendre(dossier: Path, par: str) -> str:
+    donnees = charger(dossier)
+    suspension = donnees.get("suspendue")
+    if not suspension:
+        raise Refus("la campagne n'est pas suspendue")
+    donnees.setdefault("suspensions", []).append(suspension | {"reprise_le": maintenant(), "par": par})
+    donnees["suspendue"] = None
+    enregistrer(dossier, donnees)
+    return f"Campagne reprise par {par}"
 
 
 def valider(dossier: Path, numero: int, par: str, note: str | None, forcer: bool) -> str:
     donnees = charger(dossier)
     v = vague(donnees, numero)
+    if donnees.get("suspendue"):
+        raise Refus("campagne suspendue : « reprendre » d'abord")
     if v.get("validee"):
         raise Refus(f"la vague {numero} est déjà validée")
     courante = vague_courante(donnees)
@@ -221,6 +287,12 @@ def valider(dossier: Path, numero: int, par: str, note: str | None, forcer: bool
 
 def suivant(dossier: Path) -> tuple[int, str]:
     donnees = charger(dossier)
+    suspension = donnees.get("suspendue")
+    if suspension:
+        return 3, (
+            f"ARRÊT : campagne suspendue le {suspension['le'][:10]} ({suspension['note']}).\n"
+            "Ne rien démarrer. Reprendre seulement sur demande de l'utilisateur : campagne.py reprendre <dossier> --par <nom>"
+        )
     courante = vague_courante(donnees)
     if courante is None:
         return 0, "Toutes les vagues sont validées : lancer « bilan »."
@@ -240,6 +312,9 @@ def suivant(dossier: Path) -> tuple[int, str]:
 def etat(dossier: Path) -> str:
     donnees = charger(dossier)
     lignes = [f"# {donnees['nom']}", "", donnees["objectif"], ""]
+    if donnees.get("suspendue"):
+        s = donnees["suspendue"]
+        lignes += [f"**SUSPENDUE** le {s['le'][:10]} : {s['note']}", ""]
     for v in sorted(donnees["vagues"], key=lambda x: x["numero"]):
         validee = v.get("validee")
         marque = f"validée le {validee['le'][:10]} par {validee['par']}" if validee else "non validée"
@@ -279,6 +354,8 @@ def bilan(dossier: Path) -> str:
         "- Délai médian de la PR ouverte à la fusion : "
         + (f"{statistics.median(durees):.1f} h sur {len(durees)} PR." if durees else "Je ne sais pas, aucune durée complète."),
         f"- Vagues validées : {sum(1 for v in donnees['vagues'] if v.get('validee'))} sur {len(donnees['vagues'])}, dont {forcees} forcées.",
+        f"- Arrêts d'urgence : {len(donnees.get('suspensions') or []) + (1 if donnees.get('suspendue') else 0)}"
+        + (", campagne encore suspendue." if donnees.get("suspendue") else "."),
         "",
         "| Dépôt | Vague | Statut | PR | Correction |",
         "| --- | --- | --- | --- | --- |",
@@ -321,6 +398,16 @@ def main(argv: list[str] | None = None) -> int:
     p = sous.add_parser("relever")
     p.add_argument("dossier", type=Path)
     p.add_argument("--gh", default="gh", help="commande gh, « gh » par défaut")
+    p.add_argument("--attendre", type=int, default=0, help=f"minutes d'attente des CI, {ATTENTE_MAX_MIN} au plus")
+    p.add_argument("--intervalle", type=int, default=60, help=f"secondes entre deux relevés, {INTERVALLE_MIN_S} au moins")
+
+    p = sous.add_parser("suspendre")
+    p.add_argument("dossier", type=Path)
+    p.add_argument("--note", required=True, help="pourquoi, en général « demande de l'utilisateur »")
+
+    p = sous.add_parser("reprendre")
+    p.add_argument("dossier", type=Path)
+    p.add_argument("--par", required=True, help="qui reprend : l'utilisateur, jamais un agent")
 
     p = sous.add_parser("valider")
     p.add_argument("dossier", type=Path)
@@ -341,7 +428,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.commande == "marquer":
             print(marquer(args.dossier, args.depot, args.statut, args.pr, args.note, args.correction))
         elif args.commande == "relever":
-            print(relever(args.dossier, args.gh))
+            print(relever(args.dossier, args.gh, args.attendre, args.intervalle))
+        elif args.commande == "suspendre":
+            print(suspendre(args.dossier, args.note))
+        elif args.commande == "reprendre":
+            print(reprendre(args.dossier, args.par))
         elif args.commande == "valider":
             print(valider(args.dossier, args.vague, args.par, args.note, args.forcer))
         elif args.commande == "suivant":

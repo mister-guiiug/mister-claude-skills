@@ -29,3 +29,9 @@
 - L’action dit où, quoi, avec quelle commande et par qui.
 - Elle dit ce qu’elle ne règle pas.
 - Les autres dépôts au même motif sont listés, ou l’absence de motif commun est dite.
+
+## Journal des diagnostics
+
+- `chercher` a été lancé avant de conclure ; les cas voisins sont cités comme repères, pas comme preuves.
+- Le diagnostic est noté, avec une signature sans secret et le bon niveau (établie, probable, à vérifier).
+- Aucun verdict n’est enregistré sans le retour de l’utilisateur sur la correction.
