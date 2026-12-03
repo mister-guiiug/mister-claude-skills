@@ -18,7 +18,7 @@
     {
       "name": "parc-maintenance",
       "source": "./plugins/parc-maintenance",
-      "description": "3 agents et 4 skills en lecture seule pour entretenir le parc de dépôts GitHub mister-guiiug : point du jour, diagnostic des CI rouges, tri des alertes de sécurité, revue indépendante des PR."
+      "description": "5 agents et 12 skills pour entretenir le parc de dépôts GitHub mister-guiiug : point du jour, CI rouges, alertes, revue des PR, montées de version et migrations du socle par PR, campagnes par vagues, routines planifiées, indicateurs. Des PR, jamais de fusion."
     }
   ]
 }

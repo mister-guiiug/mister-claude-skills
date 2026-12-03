@@ -22,6 +22,15 @@ jobs:
       - name: Valider la structure des skills
         run: python scripts/validate_structure.py --strict
 
+      - name: Tester les scripts des skills et des crochets
+        run: |
+          for t in plugins/*/skills/*/scripts/test_*.py plugins/*/hooks/test_*.py; do
+            [ -e "$t" ] || continue
+            echo "::group::$t"
+            python "$t" || exit 1
+            echo "::endgroup::"
+          done
+
   plugin:
     # Le schéma complet de la place de marché et des plugins, tel que Claude Code
     # le lit. Le validateur Python ne contrôle que leur cohérence entre eux.

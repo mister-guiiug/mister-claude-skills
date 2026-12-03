@@ -1,0 +1,38 @@
+[
+  {
+    "nom": "triage-quotidien",
+    "skill": "parc-triage",
+    "description": "Point du jour : ce qui est critique ou demande attention sur le parc.",
+    "demande": "Fais le point du jour sur le parc mister-guiiug, critique et attention seulement.",
+    "alerte": "ALERTE : <n> sujets critiques ou attention",
+    "ras": "RAS : aucun sujet critique ni attention",
+    "max_tours": 30
+  },
+  {
+    "nom": "ci-rouges",
+    "skill": "ci-failure-diagnostic",
+    "description": "Diagnostic de chaque workflow rouge sur la branche par défaut, motifs communs regroupés.",
+    "demande": "Diagnostique chaque workflow rouge sur la branche par défaut des dépôts du parc mister-guiiug, d’après le relevé du tableau de bord. Regroupe les dépôts qui ont la même cause.",
+    "alerte": "ALERTE : <n> workflows rouges, <g> causes",
+    "ras": "RAS : aucun workflow rouge",
+    "max_tours": 60
+  },
+  {
+    "nom": "alertes-securite",
+    "skill": "security-alert-triage",
+    "description": "Tri des alertes Dependabot et CodeQL ouvertes, par exposition réelle.",
+    "demande": "Trie les alertes de sécurité ouvertes du parc mister-guiiug d’après le relevé du tableau de bord.",
+    "alerte": "ALERTE : <n> groupes P1",
+    "ras": "RAS : aucune alerte P1",
+    "max_tours": 40
+  },
+  {
+    "nom": "prs-en-attente",
+    "skill": "pr-review",
+    "description": "Revue des PR ouvertes par Renovate ou par un agent dont la CI est verte, cinq au plus.",
+    "demande": "Liste les PR ouvertes du parc mister-guiiug dont l’auteur est Renovate ou un agent et dont la CI est verte, puis fais la revue de chacune, cinq au plus, les plus anciennes d’abord.",
+    "alerte": "ALERTE : <n> PR avec un constat bloquant",
+    "ras": "RAS : aucune PR avec un constat bloquant",
+    "max_tours": 80
+  }
+]

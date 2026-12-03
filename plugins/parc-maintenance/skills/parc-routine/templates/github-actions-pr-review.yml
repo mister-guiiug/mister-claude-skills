@@ -1,0 +1,46 @@
+# Revue automatique des PR d'un dépôt mister-guiiug, avec la skill pr-review.
+#
+# Modèle à copier dans .github/workflows/ du dépôt, par une PR. Secret requis :
+# ANTHROPIC_API_KEY. Non exécuté tel quel avant d'être copié : vérifier le
+# premier passage, et que le commentaire publié ne porte aucune signature
+# d'assistant (règle du compte).
+#
+# Publie un seul commentaire. N'approuve pas, ne demande pas de changements, ne
+# fusionne pas. Les PR venues de forks sont exclues : elles n'ont pas accès aux
+# secrets, et leur code ne doit pas piloter un agent qui en a.
+#
+# Ne pas en faire un workflow réutilisable du socle tant que deux applications
+# au moins ne l'utilisent pas : le socle promeut, il n'invente pas.
+name: Revue de PR
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  revue:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          plugin_marketplaces: https://github.com/mister-guiiug/mister-claude-skills.git
+          plugins: parc-maintenance@mister-guiiug
+          prompt: |
+            Utilise la skill pr-review du plugin parc-maintenance sur la PR ${{ github.event.pull_request.number }} du dépôt ${{ github.repository }}.
+            Publie la revue en un seul commentaire avec gh pr comment. N'approuve pas, ne demande pas de changements, ne fusionne pas.
+            Aucune ligne qui crédite un assistant dans le commentaire.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Skill,Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr comment:*)"

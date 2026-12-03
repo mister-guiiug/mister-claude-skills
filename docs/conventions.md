@@ -115,11 +115,17 @@ metadata:
 | `N2` | écrire sur une branche et ouvrir une Pull Request, sans fusion ni publication |
 | `N3` | agir directement sur une plateforme ou un dépôt partagé |
 
-Un plugin peut avoir un plafond, dans `AUTONOMIE_MAX` de `scripts/validate_structure.py`. Le validateur exige alors `metadata.autonomie` sur chacune de ses skills, refuse qu’elle dépasse le plafond, et, pour un plafond N1, refuse un agent qui garde `Write`, `Edit` ou `NotebookEdit`. Retirer ces outils par `disallowedTools` plutôt que lister `tools` : l’agent garde ainsi les outils des serveurs MCP de l’utilisateur, dont le nom n’est pas connu d’avance.
+Un plugin peut avoir un plafond, dans `AUTONOMIE_MAX` de `scripts/validate_structure.py`. Le validateur exige alors `metadata.autonomie` sur chacune de ses skills, et une ligne `Autonomie : Nx` dans le corps de chacun de ses agents. Il refuse un niveau au-dessus du plafond, et un agent N1 qui garde `Write`, `Edit` ou `NotebookEdit`. Retirer ces outils par `disallowedTools` plutôt que lister `tools` : l’agent garde ainsi les outils des serveurs MCP de l’utilisateur, dont le nom n’est pas connu d’avance.
 
 `Bash` reste permis en N1, pour les commandes de lecture comme `gh run view` : ce sont les consignes de l’agent qui interdisent les commandes qui écrivent. Le dire dans la section « Ce que tu ne fais pas ».
 
-Plafonds actuels : `parc-maintenance` en N1.
+En N2, la consigne ne suffit pas : un crochet `PreToolUse` du plugin bloque les gestes qui dépassent le niveau (fusion, approbation, push forcé ou sur `main`, publication, écriture par l’API). C’est un garde-fou contre l’erreur, pas un bac à sable. Il s’applique à toute session où le plugin est activé, et le dire dans le README.
+
+Plafonds actuels : `parc-maintenance` en N2, avec la garde `plugins/parc-maintenance/hooks/garde.py`. Relever un plafond demande une décision du propriétaire, consignée dans le CHANGELOG du plugin.
+
+## Scripts
+
+Un script de skill vit dans `scripts/` et doit être cité par le `SKILL.md`, avec le moment où le lancer : le validateur fait une erreur sinon. Il s’accompagne de `test_<nom>.py`, lancé par la CI ; le validateur avertit s’il manque. Un script reste sans dépendance externe, se lance avec `python`, et dit par son code de sortie ce que le planificateur ou la CI doit en faire.
 
 ## Avant de committer
 

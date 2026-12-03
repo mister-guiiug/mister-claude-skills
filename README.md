@@ -26,8 +26,9 @@ plugins/
   parc-maintenance/
     .claude-plugin/plugin.json
     CHANGELOG.md
-    agents/                            les 3 agents, aucun n’écrit
-    skills/                            les 4 skills en lecture seule
+    agents/                            les 5 agents, N1 ou N2
+    skills/                            les 12 skills, N1 ou N2
+    hooks/                             la garde qui bloque fusion et publication
     evals/
 docs/
 examples/
@@ -35,7 +36,7 @@ scripts/
 .github/workflows/
 ```
 
-`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 3 agents et 4 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
+`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 5 agents et 12 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
 
 ## Installation
 
@@ -192,7 +193,7 @@ Sans plugin, copier `plugins/business-team/agents/*.md` dans `~/.claude/agents/`
 
 ## Plugin parc-maintenance
 
-Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guiiug` : savoir ce qui ne va pas, comprendre une panne, trier les alertes, relire une PR avant de la fusionner. Ce premier lot est en **lecture seule** (autonomie N1) : aucun agent ne peut écrire de fichier, et les consignes interdisent toute commande qui relance, pousse, commente ou fusionne. Les décisions restent au propriétaire du parc.
+Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guiiug` : savoir ce qui ne va pas, comprendre une panne, trier les alertes, relire une PR, monter une dépendance, migrer les apps vers une nouvelle version du socle, mener une campagne sur plusieurs dépôts, planifier des routines et mesurer le tout. L’autonomie est plafonnée à **N2** : au plus, un agent écrit sur une branche et ouvre une PR. Il ne fusionne, ne pousse sur `main` et ne publie jamais. Les décisions restent au propriétaire du parc.
 
 ```text
 /plugin install parc-maintenance@mister-guiiug
@@ -200,20 +201,32 @@ Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guii
 
 Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister-parc` s’il est connecté (`claude mcp add --transport http mister-parc https://mister-parc-mcp.fastmcp.app/mcp`, réservé aux membres de l’organisation Horizon), sinon les fichiers publics du [tableau de bord](https://mister-guiiug.github.io/parc-dashboard/), et `gh` en lecture pour revérifier.
 
-| Agent           | Métier                                                                   | Outils                      |
-| --------------- | ------------------------------------------------------------------------ | --------------------------- |
-| `parc-lead`     | Point d’entrée : fait le point, priorise, dit qui traite quoi            | tout sauf l’écriture        |
-| `ci-doctor`     | CI rouges, sites qui ne fonctionnent pas, production en retard sur `main` | tout sauf l’écriture        |
-| `parc-reviewer` | Relit une PR qu’il n’a pas écrite, avis gradué                           | tout sauf l’écriture et les agents |
+| Agent            | Métier                                                                    | Autonomie |
+| ---------------- | ------------------------------------------------------------------------- | --------- |
+| `parc-lead`      | Point d’entrée : fait le point, priorise, dit qui traite quoi             | N1        |
+| `ci-doctor`      | CI rouges, sites qui ne fonctionnent pas, production en retard sur `main` | N1        |
+| `parc-reviewer`  | Relit une PR qu’il n’a pas écrite, avis gradué                            | N1        |
+| `upgrade-runner` | Montées de dépendances et migrations vers le socle, une PR par dépôt      | N2        |
+| `socle-steward`  | Changements dans `dev-pwa-config` et PR de release, sans publier          | N2        |
 
-| Skill                   | Usage                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `parc-triage`           | Point du jour ou de la semaine, daté, avec ce que le réparateur du tableau de bord couvre déjà |
-| `ci-failure-diagnostic` | Cause d’un workflow rouge prouvée par le journal, origine application ou socle             |
-| `security-alert-triage` | Alertes Dependabot et CodeQL triées par exposition réelle, regroupées par paquet           |
-| `pr-review`             | Revue selon les règles du compte, constats gradués, avis                                   |
+| Skill                   | Usage                                                                                          | Autonomie |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | --------- |
+| `parc-triage`           | Point du jour ou de la semaine, daté, avec ce que le réparateur du tableau de bord couvre déjà | N1        |
+| `ci-failure-diagnostic` | Cause d’un workflow rouge prouvée par le journal, origine application ou socle                 | N1        |
+| `security-alert-triage` | Alertes Dependabot et CodeQL triées par exposition réelle, regroupées par paquet               | N1        |
+| `pr-review`             | Revue selon les règles du compte, constats gradués, avis                                       | N1        |
+| `dependency-upgrade`    | Montée de version arbitrée, sur une branche, vérifiée, en PR                                   | N2        |
+| `consumer-migration`    | Apps consommatrices passées à la nouvelle version du socle, une PR par app                     | N2        |
+| `promotion-scout`       | Code répété dans plusieurs apps, proposé au socle                                              | N1        |
+| `repo-conformity-audit` | Écarts aux conventions du parc, par un script reproductible                                    | N1        |
+| `doc-drift-check`       | Affirmations datées d’une documentation, confrontées à leur source                             | N1        |
+| `multi-repo-campaign`   | Un changement sur plusieurs dépôts, par vagues, avec arrêt pour validation entre deux vagues   | N2        |
+| `parc-routine`          | Routines planifiées sans interaction, rapport daté, ALERTE ou RAS, journal et coût             | N1        |
+| `parc-report`           | Indicateurs d’une période : PR sans correction majeure, délais, interventions, coût            | N1        |
 
-Chaque skill déclare son niveau d’autonomie dans `metadata.autonomie`, et le validateur refuse qu’une skill dépasse le plafond du plugin ou qu’un de ses agents garde un outil d’écriture. Les lots suivants (montées de versions, migration des consommateurs du socle, campagnes multi-dépôts, routines planifiées) ouvriront des PR sans jamais les fusionner.
+Chaque skill déclare son niveau dans `metadata.autonomie`, chaque agent dans une ligne « Autonomie : Nx », et le validateur refuse qu’ils dépassent le plafond du plugin, ou qu’un agent N1 garde un outil d’écriture.
+
+**La garde.** Le plugin installe un crochet `PreToolUse` sur Bash, `hooks/garde.py`, actif dans **toute session où le plugin est activé**, y compris la tienne. Il bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, `npm publish` et `changeset publish`, `gh release create`, `apply-rulesets`, l’écriture par `gh api`, les secrets, variables et réglages de dépôt, et `gh workflow run`. Pour faire ces gestes toi-même par Claude Code, lance la session avec `PARC_MAINTENANCE_GARDE=desactive`. C’est un garde-fou contre l’erreur, pas un bac à sable. Il demande Python dans le `PATH` ; sans Python, il laisse tout passer.
 
 ## Tooling
 
@@ -226,6 +239,7 @@ Chaque skill déclare son niveau d’autonomie dans `metadata.autonomie`, et le 
 | `claude plugin validate plugins/career-skills --strict`        | Valide le plugin et ses skills, rejoué en CI                                           |
 | `claude plugin validate plugins/business-team --strict`        | Valide le plugin, ses agents et ses skills, rejoué en CI                               |
 | `claude plugin validate plugins/parc-maintenance --strict`     | Valide le plugin, ses agents et ses skills, rejoué en CI                               |
+| `python plugins/<plugin>/skills/<skill>/scripts/test_<nom>.py` | Teste un script de skill ; tous sont rejoués en CI, avec ceux de `hooks/`              |
 | `bash scripts/install.sh`                                      | Installe les skills dans `~/.claude/skills`                                            |
 | `powershell -ExecutionPolicy Bypass -File scripts/install.ps1` | Installe les skills sous Windows                                                       |
 

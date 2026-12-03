@@ -11,7 +11,9 @@ Ce fichier suit la version de `career-skills`. Les plugins `business-team` et `p
 - Deuxième plugin de la place de marché, `business-team` : en 0.1.0, quatre sous-agents (`enqueteur`, `redacteur`, `comptable`, `avocat-du-diable`) et la skill `lancement-produit` ; en 0.2.0, l’agent `stratege` et la skill `etude-opportunite`, pour décider de démarrer ou non une activité. `/plugin install business-team@mister-guiiug`.
 - CI : `claude plugin validate --strict` sur `plugins/business-team`.
 - Troisième plugin, `parc-maintenance` 0.1.0 : agents `parc-lead`, `ci-doctor` et `parc-reviewer`, skills `parc-triage`, `ci-failure-diagnostic`, `security-alert-triage` et `pr-review`, pour entretenir le parc de dépôts GitHub mister-guiiug en lecture seule. `/plugin install parc-maintenance@mister-guiiug`. CI : `claude plugin validate --strict` sur `plugins/parc-maintenance`.
-- Validateur : niveaux d’autonomie. Une skill peut déclarer `metadata.autonomie` (`N1`, `N2` ou `N3`) ; un plugin qui a un plafond (`AUTONOMIE_MAX`, aujourd’hui `parc-maintenance` en N1) l’exige sur chaque skill et refuse qu’elle le dépasse. Dans un plugin N1, un agent qui garde `Write`, `Edit` ou `NotebookEdit` est une erreur.
+- Validateur : niveaux d’autonomie. Une skill peut déclarer `metadata.autonomie` (`N1`, `N2` ou `N3`) ; un plugin qui a un plafond (`AUTONOMIE_MAX`, aujourd’hui `parc-maintenance` en N2) l’exige sur chaque skill et sur chaque agent (ligne « Autonomie : Nx »), et refuse qu’ils le dépassent. Un agent N1 qui garde `Write`, `Edit` ou `NotebookEdit` est une erreur. Un script de skill doit être cité par son `SKILL.md` ; un script sans `test_<nom>.py` fait un avertissement.
+- `parc-maintenance` 0.2.0 : agents `upgrade-runner` et `socle-steward`, skills `dependency-upgrade`, `consumer-migration`, `promotion-scout`, `repo-conformity-audit`, `doc-drift-check`, `multi-repo-campaign`, `parc-routine` et `parc-report`, et une garde qui bloque fusion, push forcé et publication. Plafond relevé à N2 : des PR, jamais de fusion.
+- CI : les tests des scripts de skills et de crochets tournent dans le job `validate`.
 
 ### Modifié
 

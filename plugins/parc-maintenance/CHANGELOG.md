@@ -4,6 +4,30 @@
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-03
+
+Lots 2 et 3. Le plafond d’autonomie passe de N1 à N2, par décision du propriétaire du 2026-12-03 : les agents et skills N2 écrivent sur une branche et ouvrent une PR, ils ne fusionnent, ne poussent sur `main` et ne publient jamais. Les skills N1 restent en lecture seule.
+
+### Ajouté
+
+- Skill `dependency-upgrade` (N2) : montée de version d’une dépendance dans une app, après arbitrage, avec plan, branche, vérifications locales et PR. Lockfile régénéré par le npm de la version de Node de `.nvmrc`.
+- Skill `consumer-migration` (N2) : migration des apps consommatrices vers une nouvelle version du socle `dev-pwa-config`, avec `migrate-consumers.mjs` à blanc d’abord, une PR par app.
+- Skill `promotion-scout` (N1) : repère le code répété dans au moins deux apps et le propose au socle, selon la règle « le socle promeut, il n’invente pas ».
+- Skill `repo-conformity-audit` (N1) : audit des conventions du parc (licence, `secrets: inherit`, `AGENTS.md`, Renovate, `.nvmrc`, lockfile, permissions, épinglage, fichiers de travail à la racine) avec `scripts/conformite.py` et son test.
+- Skill `doc-drift-check` (N1) : repère les affirmations datées (mesures, révisions, dates) d’une documentation et les confronte à leur source de vérité, avec `scripts/affirmations_datees.py` et son test.
+- Skill `multi-repo-campaign` (N2) : campagne sur plusieurs dépôts dans un dossier `_sujet-<nom>/campagne.json`, par vagues, avec un arrêt obligatoire pour la validation de l’utilisateur entre deux vagues ; `scripts/campagne.py` et son test.
+- Skill `parc-routine` (N1) : routines planifiées sans interaction (`triage-quotidien`, `ci-rouges`, `alertes-securite`, `prs-en-attente`) avec `scripts/run_routine.py` : `claude -p` en lecture seule, plafond de dépense, rapport daté, ligne ALERTE ou RAS, journal `journal-routines.jsonl`, code de sortie pour le planificateur. Modèles GitHub Actions pour une routine et pour la revue automatique des PR (commentaire seulement, forks exclus).
+- Skill `parc-report` (N1) : indicateurs d’une période à partir des campagnes et du journal des routines (PR sans correction majeure, délai médian, interventions humaines, coût et alertes des routines) et ce qui n’est pas mesuré ; `scripts/indicateurs.py` et son test.
+- Agents `upgrade-runner` (montées et migrations par PR) et `socle-steward` (changements et PR de release dans `dev-pwa-config`), en N2.
+- Garde `hooks/garde.py`, crochet `PreToolUse` sur Bash, actif dans toute session où le plugin est activé : bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, les publications (`npm publish`, `changeset publish`, `gh release create`), `apply-rulesets`, l’écriture par `gh api`, les secrets, variables, réglages de dépôt et le lancement de workflows. Levée pour une session : `PARC_MAINTENANCE_GARDE=desactive`.
+- Seize cas de déclenchement pour les huit nouvelles skills.
+
+### Modifié
+
+- Chaque agent déclare sa ligne « Autonomie : Nx ». `parc-lead` oriente aussi vers `upgrade-runner`, `socle-steward` et les nouvelles skills.
+- `parc-triage` 1.1.0 : la table d’orientation confie les montées, migrations, conformité, documentation et release du socle aux nouvelles skills et agents ; fusion, publication et rulesets restent à l’utilisateur.
+- `ci-failure-diagnostic` 1.0.1 et `pr-review` 1.0.1 : la règle « lockfile npm 10 » est remplacée par « lockfile du npm de la version de Node de `.nvmrc` ». La CI tourne sous Node 26.13.1, donc npm 11, au relevé du 2026-12-03.
+
 ## [0.1.0] - 2026-12-03
 
 Premier lot, en lecture seule (autonomie N1) : comprendre l’état du parc et préparer les décisions, sans rien modifier.

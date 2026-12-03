@@ -12,7 +12,7 @@ Tirée le 2026-12-03 de l’`AGENTS.md` de l’espace de travail et du `CONTRIBU
 | 4 | Secrets des workflows | `secrets: inherit` dans un appelant | bloquant |
 | 5 | Secrets et variables | une valeur qui donne un pouvoir passée en `vars` ou copiée dans le bundle par Vite (`VITE_*`) ; une valeur publique passée en `secrets` | bloquant si un secret part dans le bundle, sinon mineur |
 | 6 | Workflows réutilisables | `uses:` vers un réutilisable du socle épinglé ailleurs qu’à l’étiquette majeure (`@v6`) sans raison écrite ; bloc `permissions` absent ou trop large | majeur |
-| 7 | Lockfile | `package-lock.json` modifié par npm 11 (champ `libc`) alors que le runner utilise npm 10 | majeur |
+| 7 | Lockfile | `package-lock.json` désynchronisé de `package.json`, ou régénéré sous une autre version de Node que celle de `.nvmrc` (le contrôle de synchronisation du workflow réutilisable rougit) | majeur |
 | 8 | Tests | correctif sans le test qui échouait avant lui | majeur dans `dev-pwa-config` (règle 4 de `CONTRIBUTING.md`), mineur ailleurs |
 | 9 | CI | contrôle rouge, requis mais absent, ou en attente | bloquant si rouge sans explication |
 | 10 | Fichiers de travail | `_agent/`, notes, dumps ou scripts jetables à la racine du dépôt | majeur |

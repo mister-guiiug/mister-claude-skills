@@ -41,9 +41,11 @@ PLUGIN_AGENT_UNSUPPORTED_KEYS = {"hooks", "mcpServers", "permissionMode"}
 # Niveaux d'autonomie, déclarés par `metadata.autonomie` dans chaque skill.
 AUTONOMIES = ["N1", "N2", "N3"]
 # Plafond par plugin. Un plugin listé ici exige `metadata.autonomie` sur chaque
-# skill, au plus égal au plafond ; s'il est N1, aucun de ses agents ne peut écrire.
-AUTONOMIE_MAX = {"parc-maintenance": "N1"}
+# skill et une ligne `Autonomie : Nx` dans le corps de chaque agent, au plus
+# égales au plafond ; un agent N1 ne peut pas garder d'outil d'écriture.
+AUTONOMIE_MAX = {"parc-maintenance": "N2"}
 WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")
+AGENT_AUTONOMY_LINE = re.compile(r"^Autonomie\s*:\s*([A-Za-z0-9]+)", re.M)
 
 REQUIRED_SECTIONS = [
     "## Principes non négociables",
@@ -267,6 +269,17 @@ def check_skill(skill_dir: Path, report: Report, plugin: str = "") -> str | None
                     "le citer dans la section Ressources en disant quand le lire"
                 )
 
+    # Un script que SKILL.md ne cite pas ne sera jamais lancé ; un script sans
+    # test n'est pas rejoué par la CI.
+    for script in sorted((skill_dir / "scripts").glob("*.py")):
+        if script.name.startswith("test_"):
+            continue
+        relative = script.relative_to(skill_dir).as_posix()
+        if relative not in text:
+            report.error(f"{rel}/SKILL.md : {relative} n'est cité nulle part, Claude ne le lancera pas")
+        if not script.with_name(f"test_{script.name}").exists():
+            report.warn(f"{rel} : {relative} sans test_{script.name}, la CI ne le vérifie pas")
+
     for markdown_file in sorted(skill_dir.rglob("*.md")):
         check_em_dash(markdown_file, report)
 
@@ -288,11 +301,20 @@ def check_agent(agent_file: Path, report: Report, plugin: str = "") -> str | Non
         if key in PLUGIN_AGENT_UNSUPPORTED_KEYS:
             report.error(f"{rel} : clé '{key}' ignorée par Claude Code pour un agent de plugin")
 
-    if AUTONOMIE_MAX.get(plugin) == "N1" and agent_can_write(fields):
-        report.error(
-            f"{rel} : le plugin {plugin} est en lecture seule (N1), l'agent doit retirer "
-            f"{', '.join(WRITE_TOOLS)} par tools ou disallowedTools"
-        )
+    ceiling = AUTONOMIE_MAX.get(plugin)
+    if ceiling:
+        found = AGENT_AUTONOMY_LINE.search(text.split("---", 2)[-1])
+        autonomie = found.group(1) if found else ""
+        if not autonomie:
+            report.error(f"{rel} : ligne « Autonomie : Nx » absente du corps, obligatoire dans le plugin {plugin}")
+        elif autonomie not in AUTONOMIES:
+            report.error(f"{rel} : autonomie '{autonomie}' inconnue, attendu {', '.join(AUTONOMIES)}")
+        elif AUTONOMIES.index(autonomie) > AUTONOMIES.index(ceiling):
+            report.error(f"{rel} : autonomie {autonomie} au-dessus du plafond {ceiling} du plugin {plugin}")
+        elif autonomie == "N1" and agent_can_write(fields):
+            report.error(
+                f"{rel} : agent N1, il doit retirer {', '.join(WRITE_TOOLS)} par tools ou disallowedTools"
+            )
 
     body = text.split("---", 2)[-1].strip()
     if not body:

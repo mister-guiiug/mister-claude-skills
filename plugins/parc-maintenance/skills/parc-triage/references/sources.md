@@ -60,11 +60,13 @@ Commandes de lecture seulement. Signaler dans le point ce qui vient de `gh` et n
 | `sites`, `fonctionne`, `mortes`, `introuvables` | critique | agent `ci-doctor`, puis le dépôt concerné |
 | `prod`, `fugaces`, `sonde` | attention | agent `ci-doctor` |
 | `alertes`, `scanning`, `scanningOff` | attention | `security-alert-triage` |
-| `rulesets` | attention | utilisateur : `node scripts/apply-rulesets.mjs <depot>` depuis `dev-pwa-config` |
-| `envManifest`, `dossiersIncertains`, `doublons` | attention | utilisateur, à la main pour l’instant |
+| `rulesets` | attention | `repo-conformity-audit` pour le constat ; l’application (`node scripts/apply-rulesets.mjs <depot>` depuis `dev-pwa-config`) reste à l’utilisateur |
+| `envManifest`, `dossiersIncertains`, `doublons` | attention | `repo-conformity-audit` ou `doc-drift-check` pour le constat, puis l’utilisateur |
 | `prs` | decision | `pr-review` ou agent `parc-reviewer`, puis fusion par l’utilisateur |
-| `majeures`, `publier`, `remplacer` | decision | utilisateur |
-| `correctifs`, `renovate`, `socle` | entretien | utilisateur, ou Renovate ; regrouper par paquet |
+| `majeures`, `remplacer` | decision | arbitrage de l’utilisateur, puis `dependency-upgrade` ou agent `upgrade-runner` |
+| `publier` | decision | agent `socle-steward` prépare la PR de release ; la publication reste à l’utilisateur |
+| `correctifs`, `renovate` | entretien | Renovate, ou `dependency-upgrade` regroupé par paquet ; `multi-repo-campaign` au-delà de trois dépôts |
+| `socle` | entretien | `consumer-migration` ou agent `upgrade-runner` |
 
 Une rubrique absente de cette table : la présenter telle que le relevé la titre, avec la suite `[à compléter]`.
 
