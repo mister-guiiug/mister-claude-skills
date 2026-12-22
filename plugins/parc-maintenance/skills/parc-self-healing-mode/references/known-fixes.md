@@ -7,6 +7,7 @@ Chercher ici la cause lue dans le journal. Absente : diagnostiquer avec `ci-fail
 | Symptôme | Cause | Correction |
 | --- | --- | --- |
 | `npm audit` rouge, rouge aussi sur `main` | Alerte publiée depuis, sans rapport avec la PR | PR à part depuis `main` qui monte le paquet dans le verrou, puis mise à jour des autres PR |
+| `vert sur main` pour un audit, mais l’alerte est plus récente que ce passage | `main` est touchée aussi, elle n’a pas encore tourné | Comme la ligne précédente |
 | `[budget] ❌` | La montée pèse plus lourd que la borne | `mesurer <depot> <n>`, puis relever la borne : voir « Budget » |
 | Verrou refusé par `npm ci` (`EUSAGE`, désynchronisé) | Verrou écrit par un autre npm, ou `main` a bougé | Voir « Verrou » |
 | Un test compare deux endroits d’une même version (épingles de Node du socle) | Renovate a réparti la montée sur deux PR | Compléter une des deux PR avec toutes les épingles, plus un changeset ; Renovate ferme l’autre |
@@ -25,9 +26,21 @@ Chercher ici la cause lue dans le journal. Absente : diagnostiquer avec `ci-fail
 ## Budget
 
 - Borne nouvelle = mesure de la CI de la PR + écart entre déploiement et CI sur `main` + 1 % environ. Le déploiement embarque des clés que la CI n’a pas, il pèse plus.
-- Ajouter à `_pourquoi` une phrase datée : ce qui a monté, la mesure, l’ancienne borne.
-- Un bond inattendu n’est pas un budget à relever : chercher d’abord ce qui est entré dans le paquet.
+- La borne et `_pourquoi` sont dans `bundleBudget`, dans `package.json`. Ajouter à `_pourquoi` une phrase datée : ce qui a monté, la mesure, l’ancienne borne.
+- Au-delà de 2 %, ou sans montée qui l’explique, ne pas relever : chercher d’abord ce qui est entré dans le paquet.
+- « Pas de mesure dans le journal » : lire la ligne `TOTAL gzip` du journal enregistré par `rouges`, et le dire.
 - Deux PR vertes chacune peuvent dépasser ensemble une fois fusionnées. C’est `apres` qui le voit ; la correction part alors de `main`.
+
+## Remettre une PR à jour
+
+| État | Geste |
+| --- | --- |
+| Branche de Renovate jamais touchée, en conflit, en retard, ou rouge à cause de `main` réparée depuis | L’utilisateur relance Renovate, qui rebase tout : `gh workflow run renovate.yml -R mister-guiiug/dev-pwa-config` |
+| Une seule PR, sans conflit | `gh pr update-branch <n> -R mister-guiiug/<depot>`. Renovate ne la suivra plus : la mener au bout dans ce tour |
+| Branche où le tour a poussé, en conflit | Fusionner `main` dedans dans un worktree, puis refaire le verrou (voir « Verrou ») |
+| Dependabot | Le laisser rebaser, ou ne rien faire si une PR Renovate monte déjà les mêmes paquets : il ferme la sienne |
+| Aucun contrôle | Regarder si le workflow couvre ces fichiers. Ne pas fusionner sans contrôle |
+| Bloquée | Lire la règle : contrôle exigé jamais arrivé, relecture demandée. Le signaler, ne pas toucher à la règle |
 
 ## Pousser sur une branche de Renovate
 

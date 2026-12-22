@@ -72,6 +72,8 @@ class Lecture(unittest.TestCase):
             self.assertEqual(pr(**champs)["classe"], classe)
         self.assertEqual(pr(branche="feat/nouveau")["classe"], "hors-tour")
         self.assertEqual(pr(brouillon=True)["classe"], "hors-tour")
+        # Rouge et en conflit : c'est le conflit qu'il faut traiter.
+        self.assertEqual(pr(ci="ROUGE", etat="dirty")["classe"], "conflit")
 
     def test_cause_lue_dans_la_seule_etape_en_echec(self) -> None:
         journal = ("##[group]Run npm ci\n1 critical severity vulnerability\n[budget] ❌ leurre\n"
@@ -120,9 +122,10 @@ class Vagues(unittest.TestCase):
         self.assertEqual(self.choisies(), ["miss-autre#2"])
         lancer("vague", self.d, "--arbitrees", "miss-demo#1", "--exclure", "miss-autre#2")
         self.assertEqual(self.choisies(2), ["miss-demo#1"])
-        # Arbitrer ne rend pas verte une PR rouge.
-        self.assertIn("Aucune PR prête", lancer("vague", self.d, "--arbitrees", "miss-rouge#3",
-                                                "--exclure", "miss-autre#2")[1])
+        # Arbitrer ne rend pas verte une PR rouge, et la sortie le dit. Un dépôt entier s'exclut par son nom.
+        texte = lancer("vague", self.d, "--arbitrees", "miss-rouge#3", "--exclure", "miss-autre")[1]
+        self.assertIn("Aucune PR prête", texte)
+        self.assertIn("miss-rouge#3  classée rouge", texte)
         self.assertEqual(lancer("vague", self.d, "--exclure", "miss-inconnue#9")[0], 2)
 
     def test_reparation_ouverte_par_le_tour(self) -> None:
@@ -177,13 +180,30 @@ class Vagues(unittest.TestCase):
     def test_fusion_epinglee_au_sha_du_releve(self) -> None:
         fiche = pr() | {"sujet": "s", "corps": "c"}
         actuelle = {"state": "open", "head": {"sha": "autre"}, "mergeable_state": "clean"}
-        with mock.patch.object(tour, "lire_pr", return_value=actuelle), mock.patch.object(tour, "gh_texte") as reseau:
+        ci = {"check_runs": [controle("failure", "e2e")], "statuses": []}
+        with (mock.patch.object(tour, "lire_pr", return_value=actuelle), mock.patch.object(tour, "gh", return_value=ci),
+              mock.patch.object(tour, "gh_texte") as reseau):
             self.assertIn("a bougé", tour.fusionner_une(fiche))
             reseau.assert_not_called()
             actuelle["head"]["sha"] = "sha1"
+            self.assertEqual(tour.fusionner_une(fiche), "sautée, CI ROUGE e2e")
+            reseau.assert_not_called()
+            ci["check_runs"] = [controle("success")]
             self.assertEqual(tour.fusionner_une(fiche), "FUSIONNÉE")
             demande = json.loads(reseau.call_args_list[0].args[1])
             self.assertEqual((demande["sha"], demande["merge_method"], demande["commit_title"]), ("sha1", "squash", "s (#1)"))
+
+    def test_fusionner_enregistre_les_resultats(self) -> None:
+        self.releve(pr(n=1), pr("miss-autre", 2))
+        lancer("vague", self.d)
+        with (mock.patch.object(tour.sys, "stdin"), mock.patch("builtins.input", return_value="oui"),
+              mock.patch.object(tour.time, "sleep"),
+              mock.patch.object(tour, "fusionner_une", side_effect=["FUSIONNÉE", "sautée, état dirty"])):
+            code, texte = lancer("fusionner", self.d, "1")
+        self.assertEqual(code, 0)
+        self.assertIn("1 fusionnées sur 2", texte)
+        donnees = json.loads((self.d / "vague-1.json").read_text(encoding="utf-8"))
+        self.assertEqual(donnees["resultats"], {"miss-autre#2": "FUSIONNÉE", "miss-demo#1": "sautée, état dirty"})
 
     def test_apres(self) -> None:
         self.releve(pr())
@@ -191,11 +211,23 @@ class Vagues(unittest.TestCase):
         self.assertEqual(lancer("apres", self.d)[0], 2)  # Pas encore fusionnée.
         fichier = self.d / "vague-1.json"
         tour.ecrire(fichier, json.loads(fichier.read_text(encoding="utf-8")) | {"fusionnees_depuis": "2026-12-22T00:00:00Z"})
-        run = {"workflowName": "Deploy", "status": "completed", "createdAt": "2026-12-22T00:05:00Z", "databaseId": 1}
-        ancien = run | {"conclusion": "failure", "createdAt": "2026-12-21T00:00:00Z"}
-        for conclusion, attendu in (("success", 0), ("failure", 1)):
-            with mock.patch.object(tour, "gh_texte", return_value=json.dumps([run | {"conclusion": conclusion}, ancien])):
-                self.assertEqual(lancer("apres", self.d)[0], attendu)
+        lancer("vague", self.d)  # Une vague 2 préparée ne détourne pas le contrôle de la 1.
+        run = {"workflowName": "Deploy", "status": "completed", "conclusion": "success",
+               "createdAt": "2026-12-22T00:05:00Z", "databaseId": 1}
+        avant = "2026-12-21T00:00:00Z"
+        cas = [
+            ([run, run | {"conclusion": "failure", "createdAt": avant}], 0, "1 dépôts sur 1"),
+            ([run | {"conclusion": "failure"}], 1, "ROUGE"),
+            ([run | {"status": "in_progress", "conclusion": ""}], 3, "EN COURS"),
+            # Vert, mais d'avant la fusion : ne prouve rien.
+            ([run | {"createdAt": avant}], 3, "PAS DÉMARRÉ"),
+            ([run, run | {"workflowName": "Audit", "conclusion": "failure", "createdAt": avant}], 1, "déjà rouge avant"),
+        ]
+        for runs, attendu, mot in cas:
+            with mock.patch.object(tour, "gh_texte", return_value=json.dumps(runs)):
+                code, texte = lancer("apres", self.d)
+            self.assertEqual(code, attendu, texte)
+            self.assertIn(mot, texte)
 
 
 if __name__ == "__main__":

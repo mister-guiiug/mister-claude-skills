@@ -17,7 +17,7 @@
 
 ## Après chaque vague
 
-- `apres` a été lu une fois les workflows terminés, déploiements compris.
+- `apres` est sorti en 0 ou en 1, pas en 3 : tous les workflows ont fini, déploiements compris.
 - Un rouge antérieur au tour est distingué d’un rouge créé par la vague.
 - Les PR sautées ou refusées sont nommées avec leur raison.
 

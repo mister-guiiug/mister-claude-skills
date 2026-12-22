@@ -11,14 +11,15 @@ Sans dépendance externe, à part `gh` authentifié. Utilisation :
     python tour.py relever   <dossier>
     python tour.py rouges    <dossier>
     python tour.py mesurer   <depot> [<numero>]
-    python tour.py vague     <dossier> [--exclure depot#n,...] [--arbitrees depot#n,...] [--reparations depot#n,...]
+    python tour.py vague     <dossier> [--exclure depot#n,depot,...] [--arbitrees depot#n,...] [--reparations depot#n,...]
     python tour.py fusionner <dossier> <numero de vague>
     python tour.py apres     <dossier> [<numero de vague>]
 
 Codes de sortie :
     0  fait
-    1  il reste du rouge (`apres`)
+    1  un workflow est rouge sur main (`apres`)
     2  commande refusée ou relevé absent
+    3  rien de rouge, mais des workflows tournent ou n'ont pas démarré (`apres`)
 """
 
 from __future__ import annotations
@@ -147,10 +148,11 @@ def etat_ci(controles: list[dict], statuts: list[dict]) -> tuple[str, list[str]]
 def classer(pr: dict) -> str:
     if pr["brouillon"] or not re.match(r"(renovate|dependabot)/", pr["branche"]):
         return "hors-tour"
-    if pr["ci"] == "ROUGE":
-        return "rouge"
+    # Le conflit d'abord : rebaser relance la CI, son rouge actuel est périmé.
     if pr["etat"] == "dirty":
         return "conflit"
+    if pr["ci"] == "ROUGE":
+        return "rouge"
     if pr["ci"] == "EN_COURS":
         return "en-cours"
     if pr["ci"] == "AUCUN":
@@ -233,7 +235,7 @@ def relever(dossier: Path) -> str:
             continue
         lignes.append(f"\n{LIBELLES[classe]} : {len(siennes)}")
         if classe != "prete":
-            lignes += [f"  {cle(p)}  {p['titre']}" + (f"  [{', '.join(p['rouges'])}]" if p["rouges"] else "")
+            lignes += [f"  {cle(p)}  {p['titre']}" + ("  (RUPTURE)" if p["rupture"] else "") + (f"  [{', '.join(p['rouges'])}]" if p["rouges"] else "")
                        for p in siennes]
     return "\n".join(lignes)
 
@@ -265,8 +267,12 @@ def extrait(etape: str, maximum: int = 12) -> list[str]:
 
 def rouge_sur_main(depot: str, workflow: str) -> str:
     """Le dernier passage terminé du même workflow sur main : la PR n'y est peut-être pour rien."""
-    runs = [r for r in json.loads(gh_texte(["run", "list", "-R", f"{COMPTE}/{depot}", "--branch", "main", "--workflow",
-                                            workflow, "-L", "5", "--json", "conclusion,createdAt"])) if r["conclusion"]]
+    try:
+        runs = json.loads(gh_texte(["run", "list", "-R", f"{COMPTE}/{depot}", "--branch", "main", "--workflow", workflow,
+                                    "-L", "5", "--json", "conclusion,createdAt"]))
+    except RuntimeError as erreur:
+        return f"état sur main inconnu ({erreur})"
+    runs = [r for r in runs if r["conclusion"]]
     if not runs:
         return "jamais passé sur main"
     dernier = runs[0]
@@ -324,7 +330,9 @@ def mesurer(depot: str, n: int | None) -> str:
     a_lire: dict[str, int] = {}
     if n:
         sha = gh(f"repos/{COMPTE}/{depot}/pulls/{n}")["head"]["sha"]
-        a_lire.update({"CI de la PR": r["databaseId"] for r in liste_runs("--commit", sha, "-L", "20") if est_ci(r)})
+        for run in liste_runs("--commit", sha, "-L", "20"):  # Du plus récent au plus ancien.
+            if est_ci(run):
+                a_lire.setdefault("CI de la PR", run["databaseId"])
     for deploiement in main_:
         jumelle = next((r for r in main_ if est_ci(r) and r["headSha"] == deploiement["headSha"]), None)
         if "deploy" in deploiement["workflowName"].lower() and deploiement["conclusion"] == "success" and jumelle:
@@ -333,8 +341,10 @@ def mesurer(depot: str, n: int | None) -> str:
     mesures = dict(zip(a_lire, en_parallele(lambda r: mesure(depot, r), list(a_lire.values()))))
     lignes = [f"{nom} : {m or 'pas de mesure dans le journal'}" for nom, m in mesures.items()]
     if all(mesures.get(c) for c in ("CI de main", "déploiement de main")):
-        ecart = mesures["déploiement de main"]["total"] - mesures["CI de main"]["total"]
-        lignes.append(f"écart déploiement moins CI : {ecart:+.1f} kB")
+        for poids in ("total", "precharge"):
+            deploye, ci = mesures["déploiement de main"][poids], mesures["CI de main"][poids]
+            if deploye is not None and ci is not None:
+                lignes.append(f"écart déploiement moins CI, {poids} : {deploye - ci:+.1f} kB")
     return "\n".join(lignes) or "Aucun passage à mesurer."
 
 
@@ -353,7 +363,7 @@ def message(pr: dict, ajouts: list[str]) -> tuple[str, str]:
         sujet = f"{genre}(deps): {m['nom']} {m['a']}"
         corps = f"{m['nom']} de {m['de']} à {m['a']}, PR ouverte le {jour}."
     if pr["rupture"]:
-        corps += " Rupture arbitrée par le propriétaire."
+        corps += " Annoncée comme rupture, acceptée par le propriétaire."
     corps = textwrap.fill(corps, 72, break_long_words=False, break_on_hyphens=False)
     if ajouts:
         corps += "\n\nAjouté à la main pour que la CI passe :\n" + "\n".join(f"- {a}" for a in ajouts)
@@ -374,7 +384,7 @@ def composer(prs: list[dict], exclues: set[str], arbitrees: set[str], reparation
     for pr in sorted(prs, key=lambda p: (p["depot"], rang(p))):
         prete = (pr["classe"] == "prete" or pr["classe"] == "a-arbitrer" and cle(pr) in arbitrees
                  or est_reparation(pr, reparations))
-        if not prete or cle(pr) in exclues:
+        if not prete or {cle(pr), pr["depot"]} & exclues:
             continue
         fichiers = pris.setdefault(pr["depot"], set())
         if fichiers & set(pr["fichiers"]):
@@ -392,33 +402,37 @@ def commits_de(pr: dict) -> list[str]:
 
 def commits_a_la_main(messages: list[str]) -> list[str]:
     sujets = [m.splitlines()[0] for m in messages]
-    return [s for s in sujets if not re.match(r"(\w+\(deps[^)]*\)!?: (update|bump)|Merge )", s)]
+    return [s for s in sujets if not re.match(r"(\w+\(deps[^)]*\)!?: (update|bump|pin|lock file maintenance|roll back)|Merge )", s)]
 
 
 def vague(dossier: Path, exclues: set[str], arbitrees: set[str], reparations: set[str]) -> str:
     releve = lire(dossier / "releve.json", "relever")
-    connues = {cle(p) for p in releve["prs"]}
+    connues = {cle(p) for p in releve["prs"]} | {p["depot"] for p in releve["prs"]}
     if inconnues := (exclues | arbitrees | reparations) - connues:
         raise Refus(f"absentes du relevé : {', '.join(sorted(inconnues))}")
     choisies, reportees = composer(releve["prs"], exclues, arbitrees, reparations)
+    prises = {cle(p) for p in choisies + reportees}
+    absentes = [f"  {cle(p)}  classée {p['classe']}, CI {p['ci']}, état {p['etat']}" for p in releve["prs"]
+                if cle(p) in (arbitrees | reparations) - prises]
+    alerte = ["", "ATTENTION, nommées mais pas prêtes, hors de la vague :", *absentes] if absentes else []
     if not choisies:
-        return "Aucune PR prête : rien à fusionner."
+        return "\n".join(["Aucune PR prête : rien à fusionner.", *alerte])
     for pr, messages in zip(choisies, en_parallele(commits_de, choisies)):
         if cle(pr) in reparations:
             pr["sujet"], pr["corps"] = pr["titre"], messages[0].partition("\n")[2].strip()
         else:
             pr["sujet"], pr["corps"] = message(pr, commits_a_la_main(messages))
         if SIGNATURE.search(pr["sujet"] + pr["corps"]):
-            raise Refus(f"{cle(pr)} : le message contient une signature d'assistant")
+            raise Refus(f"{cle(pr)} : le message contient une signature d'assistant, corriger ou passer par --exclure")
     numero = 1 + max([int(f.stem.split("-")[1]) for f in dossier.glob("vague-*.json")], default=0)
     ecrire(dossier / f"vague-{numero}.json", {"preparee": maintenant(), "releve": releve["genere"],
-                                              "fusionnees_depuis": None, "prs": choisies})
+                                              "fusionnees_depuis": None, "resultats": {}, "prs": choisies})
     lignes = [f"Vague {numero} : {len(choisies)} PR sur {len({p['depot'] for p in choisies})} dépôts, rien n'est fusionné"]
     lignes += [f"  {cle(p)}  {p['sujet']}" for p in choisies]
     if reportees:
         lignes += ["", "Vague suivante, mêmes fichiers qu'une PR de celle-ci :"] + [f"  {cle(p)}" for p in reportees]
     commande = f'python "{Path(__file__).resolve().as_posix()}" fusionner "{dossier.resolve().as_posix()}" {numero}'
-    return "\n".join(lignes + ["", "Commande du propriétaire :", commande])
+    return "\n".join(lignes + alerte + ["", "Commande du propriétaire :", commande])
 
 
 def fusionner_une(pr: dict) -> str:
@@ -430,6 +444,11 @@ def fusionner_une(pr: dict) -> str:
         return "sautée, la branche a bougé depuis le relevé"
     if actuelle["mergeable_state"] not in ("clean", "unstable"):
         return f"sautée, état {actuelle['mergeable_state']}"
+    # Un contrôle non obligatoire relancé depuis le relevé peut être devenu rouge sur le même commit.
+    ci, rouges_ = etat_ci(gh(f"{base}/commits/{pr['sha']}/check-runs?per_page=100")["check_runs"],
+                          gh(f"{base}/commits/{pr['sha']}/status")["statuses"])
+    if ci != "VERT":
+        return f"sautée, CI {ci} {', '.join(rouges_)}".rstrip()
     demande = {"merge_method": "squash", "sha": pr["sha"], "commit_title": f"{pr['sujet']} (#{pr['n']})",
                "commit_message": pr["corps"]}
     try:
@@ -459,31 +478,52 @@ def fusionner(dossier: Path, numero: int) -> str:
         resultat = fusionner_une(pr)
         faites += resultat == "FUSIONNÉE"
         print(f"{cle(pr)} : {resultat}", flush=True)
+        donnees.setdefault("resultats", {})[cle(pr)] = resultat
+        ecrire(fichier, donnees)
         time.sleep(PAUSE_FUSION_S)
     return f"{faites} fusionnées sur {len(prs)}"
 
 
-def etat_main(depot: str) -> list[str]:
-    runs = json.loads(gh_texte(["run", "list", "-R", f"{COMPTE}/{depot}", "--branch", "main", "-L", "40", "--json",
+def etat_main(depot: str, depuis: str) -> tuple[list[str], list[str]]:
+    """Ce qui est rouge et ce qui n'a pas fini sur main. Un vert d'avant la fusion ne prouve rien."""
+    runs = json.loads(gh_texte(["run", "list", "-R", f"{COMPTE}/{depot}", "--branch", "main", "-L", "60", "--json",
                                 "workflowName,status,conclusion,createdAt,databaseId"]))
     derniers: dict[str, dict] = {}
     for run in sorted(runs, key=lambda r: r["createdAt"]):
         derniers[run["workflowName"]] = run
-    return [f"{depot}  {r['workflowName']}  {r['conclusion'] or r['status']}  {r['createdAt'][:16]}  run {r['databaseId']}"
-            for r in derniers.values() if r["conclusion"] not in BONS]
+    rouges_, en_attente = [], []
+    for r in derniers.values():
+        ligne = f"{depot}  {r['workflowName']}  {r['createdAt'][:16]}  run {r['databaseId']}"
+        if r["status"] != "completed":
+            en_attente.append(f"EN COURS  {ligne}")
+        elif r["conclusion"] not in BONS:
+            rouges_.append(f"ROUGE  {ligne}" + ("  (déjà rouge avant la vague)" if r["createdAt"] < depuis else ""))
+    if not any(r["createdAt"] >= depuis for r in runs):
+        en_attente.append(f"PAS DÉMARRÉ  {depot}  aucun workflow depuis la fusion")
+    return rouges_, en_attente
 
 
 def apres(dossier: Path, numero: int | None) -> tuple[int, str]:
     if numero is None:
-        numero = max([int(f.stem.split("-")[1]) for f in dossier.glob("vague-*.json")], default=0)
+        lancees = [f for f in dossier.glob("vague-*.json") if lire(f, "vague")["fusionnees_depuis"]]
+        if not lancees:
+            raise Refus("aucune vague n'a été fusionnée")
+        numero = max(int(f.stem.split("-")[1]) for f in lancees)
     donnees = lire(dossier / f"vague-{numero}.json", "vague")
     if not donnees["fusionnees_depuis"]:
         raise Refus(f"la vague {numero} n'a pas été fusionnée")
-    depots = sorted({p["depot"] for p in donnees["prs"]})
-    ecarts = en_parallele(etat_main, depots)
-    lignes = [ligne for bloc in ecarts for ligne in bloc]
-    lignes.append(f"{sum(not e for e in ecarts)} dépôts sur {len(depots)} tout verts sur main")
-    return (1 if any(ecarts) else 0), "\n".join(lignes)
+    resultats = donnees.get("resultats") or {}
+    faites = [p for p in donnees["prs"] if resultats.get(cle(p), "FUSIONNÉE") == "FUSIONNÉE"]
+    depots = sorted({p["depot"] for p in faites})
+    etats = en_parallele(lambda d: etat_main(d, donnees["fusionnees_depuis"]), depots)
+    lignes = [f"Vague {numero} : {len(faites)} PR fusionnées sur {len(donnees['prs'])}" if resultats
+              else f"Vague {numero} : résultats de la fusion non enregistrés, tous ses dépôts sont contrôlés"]
+    lignes += [f"NON FUSIONNÉE  {c}  {r}" for c, r in resultats.items() if r != "FUSIONNÉE"]
+    rouges_ = [ligne for bloc, _ in etats for ligne in bloc]
+    en_attente = [ligne for _, bloc in etats for ligne in bloc]
+    lignes += rouges_ + en_attente
+    lignes.append(f"{sum(not a and not b for a, b in etats)} dépôts sur {len(depots)} tout verts sur main")
+    return (1 if rouges_ else 3 if en_attente else 0), "\n".join(lignes)
 
 
 def main(argv: list[str] | None = None) -> int:
