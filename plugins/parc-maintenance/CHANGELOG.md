@@ -4,6 +4,12 @@
 
 ## [Non publié]
 
+## [0.3.1] - 2026-12-22
+
+### Corrigé
+
+- `parc-self-healing-mode` 1.0.1 : une PR dont GitHub calcule encore l’état n’est plus dite bloquée par une règle, et une PR fusionnée pendant le relevé en sort. Quatre pannes rencontrées pendant le premier tour rejoignent les corrections connues.
+
 ## [0.3.0] - 2026-12-22
 
 ### Ajouté

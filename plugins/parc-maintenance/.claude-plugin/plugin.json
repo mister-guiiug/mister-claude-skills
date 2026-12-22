@@ -1,7 +1,7 @@
 {
   "name": "parc-maintenance",
   "description": "Maintenance du parc de dépôts GitHub mister-guiiug : point du jour, diagnostic des CI rouges, alertes de sécurité, revue des PR, montées de version et migrations du socle par PR, campagnes multi-dépôts par vagues validées, mode auto-réparation qui vide les PR de dépendances, routines planifiées, indicateurs et contrôle de santé du poste. Autonomie plafonnée à N2 : des PR, jamais de fusion ni de publication, avec une garde qui bloque ces gestes.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "mister-guiiug"
   }

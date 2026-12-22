@@ -65,7 +65,7 @@ class Lecture(unittest.TestCase):
     def test_classes(self) -> None:
         attendues = {
             "prete": {}, "rouge": {"ci": "ROUGE", "etat": "blocked"}, "conflit": {"etat": "dirty"},
-            "en-retard": {"etat": "behind"}, "en-cours": {"ci": "EN_COURS"}, "sans-controle": {"ci": "AUCUN"},
+            "en-retard": {"etat": "behind"}, "en-cours": {"etat": "unknown"}, "sans-controle": {"ci": "AUCUN"},
             "bloquee": {"etat": "blocked"}, "a-arbitrer": {"rupture": True},
         }
         for classe, champs in attendues.items():
@@ -74,6 +74,11 @@ class Lecture(unittest.TestCase):
         self.assertEqual(pr(brouillon=True)["classe"], "hors-tour")
         # Rouge et en conflit : c'est le conflit qu'il faut traiter.
         self.assertEqual(pr(ci="ROUGE", etat="dirty")["classe"], "conflit")
+
+    def test_pr_fermee_pendant_le_releve(self) -> None:
+        element = {"repository_url": "https://api.github.com/repos/o/miss-demo", "number": 1}
+        with mock.patch.object(tour, "lire_pr", return_value={"state": "closed"}):
+            self.assertIsNone(tour.relever_pr(element))
 
     def test_cause_lue_dans_la_seule_etape_en_echec(self) -> None:
         journal = ("##[group]Run npm ci\n1 critical severity vulnerability\n[budget] ❌ leurre\n"

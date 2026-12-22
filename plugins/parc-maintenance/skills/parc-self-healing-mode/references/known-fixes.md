@@ -12,6 +12,10 @@ Chercher ici la cause lue dans le journal. Absente : diagnostiquer avec `ci-fail
 | Verrou refusé par `npm ci` (`EUSAGE`, désynchronisé) | Verrou écrit par un autre npm, ou `main` a bougé | Voir « Verrou » |
 | Un test compare deux endroits d’une même version (épingles de Node du socle) | Renovate a réparti la montée sur deux PR | Compléter une des deux PR avec toutes les épingles, plus un changeset ; Renovate ferme l’autre |
 | Tests rouges après une montée de jsdom, Vitest ou Playwright | L’environnement de test a changé de comportement | Lire les notes de version, adapter le test au nouveau comportement, sans perdre ce qu’il vérifie |
+| axe signale un contraste sur des couleurs que le thème ne contient pas | Mesure prise pendant une animation d’entrée | Attendre la fin des animations dans le test, sans toucher aux règles ni aux seuils |
+| Le typecheck refuse une classe pourtant identique (TS2418, TS2322) | Deux versions du même paquet dans le verrou, l’une exigée par un parent | Revenir à la version qu’exige le parent, vérifier qu’il n’en reste qu’une |
+| Deploy rouge sur « Vérification du site en ligne », HTTP 503 | GitHub Pages passager, le site est publié | Recharger les fichiers cités ; s’ils répondent, l’utilisateur relance : `gh run rerun <run> --failed -R mister-guiiug/<depot>` |
+| Deploy rouge sur « Creating Pages deployment failed », erreur 500 | GitHub Pages passager, le site n’est pas publié | Même relance |
 | uv refuse la version de Python | `requires-python` relevé au dernier correctif | Règle Renovate `matchDepTypes: ["requires-python"]`, `rangeStrategy: "widen"` |
 | « Toute la CI est verte » rouge | Contrôle de synthèse | Ne rien corriger : lire les autres contrôles |
 

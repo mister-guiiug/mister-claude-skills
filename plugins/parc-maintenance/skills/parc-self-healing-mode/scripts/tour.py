@@ -50,7 +50,7 @@ LIBELLES = {
     "conflit": "En conflit avec main",
     "en-retard": "En retard sur main",
     "a-arbitrer": "Ruptures, à arbitrer par le propriétaire",
-    "en-cours": "CI en cours",
+    "en-cours": "CI ou calcul de l'état en cours, à relever de nouveau",
     "sans-controle": "Aucun contrôle passé",
     "bloquee": "Vertes mais bloquées par une règle",
     "hors-tour": "Hors tour (pas une PR de dépendances, ou brouillon)",
@@ -153,7 +153,7 @@ def classer(pr: dict) -> str:
         return "conflit"
     if pr["ci"] == "ROUGE":
         return "rouge"
-    if pr["ci"] == "EN_COURS":
+    if pr["ci"] == "EN_COURS" or pr["etat"] == "unknown":  # GitHub calcule encore l'état de fusion.
         return "en-cours"
     if pr["ci"] == "AUCUN":
         return "sans-controle"
@@ -164,10 +164,12 @@ def classer(pr: dict) -> str:
     return "a-arbitrer" if pr["rupture"] else "prete"
 
 
-def relever_pr(element: dict) -> dict:
+def relever_pr(element: dict) -> dict | None:
     depot, n = element["repository_url"].rsplit("/", 1)[-1], element["number"]
     base = f"repos/{COMPTE}/{depot}"
     pr = lire_pr(depot, n)
+    if pr["state"] != "open":
+        return None  # Fusionnée ou fermée depuis la recherche.
     sha = pr["head"]["sha"]
     ci, rouges = etat_ci(gh(f"{base}/commits/{sha}/check-runs?per_page=100")["check_runs"],
                          gh(f"{base}/commits/{sha}/status")["statuses"])
@@ -226,7 +228,7 @@ def relever(dossier: Path) -> str:
         if len(lot) < 100:
             break
         page += 1
-    prs = sorted(en_parallele(relever_pr, elements), key=lambda p: (p["depot"], p["n"]))
+    prs = sorted(filter(None, en_parallele(relever_pr, elements)), key=lambda p: (p["depot"], p["n"]))
     ecrire(dossier / "releve.json", {"genere": maintenant(), "prs": prs})
     lignes = [f"{len(prs)} PR ouvertes"]
     for classe in CLASSES:
