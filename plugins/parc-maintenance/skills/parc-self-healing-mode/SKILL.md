@@ -2,7 +2,7 @@
 name: parc-self-healing-mode
 description: "Remet le parc mister-guiiug à zéro PR de dépendances en attente : relevé de toutes les PR Renovate et Dependabot ouvertes, cause des rouges, correction sur leur branche, vagues de fusion préparées que le propriétaire lance lui-même, contrôle de main après chaque vague, puis on recommence. Utiliser quand l’utilisateur demande de mettre à jour ou de réparer tous ses dépôts, de vider ou de fusionner les PR Renovate en attente, ou parle de self-healing du parc."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   updated: "2026-12-22"
   autonomie: "N2"
 ---
