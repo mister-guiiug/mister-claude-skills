@@ -4,6 +4,14 @@
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-22
+
+### Ajouté
+
+- Skill `parc-self-healing-mode` (N2) : vide les PR de dépendances en attente sur tout le parc. Relevé classé, cause des rouges et état du même workflow sur `main`, corrections connues, vagues de fusion préparées, contrôle de `main` après chaque vague. `scripts/tour.py` et son test. Le plafond N2 ne change pas : la commande `fusionner` du script appartient au propriétaire, elle exige un terminal et un « oui » tapé.
+- Garde : `tour.py fusionner` est refusée à un agent.
+- Deux cas de déclenchement pour la nouvelle skill.
+
 ## [0.2.0] - 2026-12-03
 
 Lots 2 et 3. Le plafond d’autonomie passe de N1 à N2, par décision du propriétaire du 2026-12-03 : les agents et skills N2 écrivent sur une branche et ouvrent une PR, ils ne fusionnent, ne poussent sur `main` et ne publient jamais. Les skills N1 restent en lecture seule.

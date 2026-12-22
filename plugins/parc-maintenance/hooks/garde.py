@@ -142,6 +142,8 @@ def verifier(jetons: list[str], dossier: str | None) -> str | None:
     nom, args = jetons[0], jetons[1:]
     if any("apply-rulesets" in j for j in jetons):
         return "`apply-rulesets` : appliquer les règles de branche est réservé au propriétaire"
+    if any(os.path.basename(j.replace("\\", "/")) == "tour.py" for j in jetons) and "fusionner" in jetons:
+        return "`tour.py fusionner` : lancer une vague de fusion est réservé au propriétaire"
     if nom == "git" and "push" in args:
         return verifier_push(args[args.index("push") + 1:], dossier)
     if nom == "gh" and len(args) >= 2:

@@ -87,6 +87,7 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Mes dépôts respectent-ils les conventions du parc ? | `repo-conformity-audit` |
 | Ma documentation affirme-t-elle encore des choses vraies ? | `doc-drift-check` |
 | Un même changement sur plus de trois dépôts | `multi-repo-campaign` |
+| Mettre à jour tous les dépôts, vider les PR Renovate en attente | `parc-self-healing-mode` |
 | Recevoir le point du parc sans rien lancer | `parc-routine` |
 | L’outillage vaut-il ce qu’il coûte ? | `parc-report` |
 | Une skill, une routine ou la garde ne marche pas, ou le poste est-il prêt ? | `parc-doctor` |

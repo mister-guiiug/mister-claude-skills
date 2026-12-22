@@ -47,6 +47,12 @@ class Garde(unittest.TestCase):
         self.passe("gh pr create --title t --body b")
         self.passe("gh pr view 12 --json state")
 
+    def test_vague_de_fusion(self) -> None:
+        self.bloque("python skills/parc-self-healing-mode/scripts/tour.py fusionner _sujet-x 1")
+        self.bloque("echo oui | python 'C:\\plugins\\tour.py' fusionner _sujet-x 1")
+        self.passe("python skills/parc-self-healing-mode/scripts/tour.py vague _sujet-x")
+        self.passe("python skills/parc-self-healing-mode/scripts/tour.py apres _sujet-x 1")
+
     def test_push(self) -> None:
         for commande in ("git push --force", "git push -f origin x", "git push --force-with-lease",
                          "git push origin +x", "git push origin :x", "git push --delete origin x",
