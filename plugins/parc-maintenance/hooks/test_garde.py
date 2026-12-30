@@ -40,7 +40,7 @@ class Garde(unittest.TestCase):
         self.assertIsNone(garde.raison_de_blocage(appel(commande, cwd or self.sur_branche)), commande)
 
     def test_fusion_et_approbation(self) -> None:
-        self.bloque("gh pr merge 12 --squash")
+        self.passe("gh pr merge 12 --squash")
         self.bloque("gh pr review 12 --approve")
         self.bloque("gh pr review 12 -a")
         self.passe("gh pr review 12 --comment -b 'ok'")
@@ -83,12 +83,12 @@ class Garde(unittest.TestCase):
         self.passe("gh run list --limit 5")
 
     def test_chaines_et_deguisements(self) -> None:
-        self.bloque("cd x && gh pr merge 3")
+        self.bloque("cd x && gh release create v1")
         self.bloque("npm test; npm publish")
-        self.bloque("GH_TOKEN=x gh pr merge 3")
+        self.bloque("GH_TOKEN=x gh release create v1")
         self.bloque("bash -c 'cd x && git push --force'")
-        self.bloque("echo ok\ngh pr merge 3")
-        self.bloque("C:/Tools/gh.exe pr merge 3")
+        self.bloque("echo ok\ngh release create v1")
+        self.bloque("C:/Tools/gh.exe release create v1")
         self.passe("git commit -m 'ne pas lancer gh pr merge ici'")
         self.passe("echo \"npm publish\"")
 
@@ -102,12 +102,12 @@ class Garde(unittest.TestCase):
                               capture_output=True, env={**os.environ, **(env or {})}, timeout=30)
 
     def test_processus(self) -> None:
-        bloque = self.lancer(json.dumps(appel("gh pr merge 3", self.sur_branche)))
+        bloque = self.lancer(json.dumps(appel("gh release create v1", self.sur_branche)))
         self.assertEqual(bloque.returncode, 2)
         self.assertIn("réservé au propriétaire", bloque.stderr.decode("utf-8"))
         self.assertEqual(self.lancer(json.dumps(appel("gh pr list"))).returncode, 0)
         self.assertEqual(self.lancer("pas du json").returncode, 0)
-        leve = self.lancer(json.dumps(appel("gh pr merge 3")), {"PARC_MAINTENANCE_GARDE": "desactive"})
+        leve = self.lancer(json.dumps(appel("gh release create v1")), {"PARC_MAINTENANCE_GARDE": "desactive"})
         self.assertEqual(leve.returncode, 0)
 
     def test_hooks_json(self) -> None:

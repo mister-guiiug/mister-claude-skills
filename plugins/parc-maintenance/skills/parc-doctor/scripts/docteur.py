@@ -153,7 +153,7 @@ def controler_garde() -> list[dict]:
     if not GARDE.is_file():
         return [controle("Garde", INFO, "skill copiée hors du plugin : garde non trouvée à côté",
                          "la garde vit dans `hooks/garde.py` du plugin")]
-    appel = json.dumps({"tool_name": "Bash", "tool_input": {"command": "gh pr merge 1"}})
+    appel = json.dumps({"tool_name": "Bash", "tool_input": {"command": "gh release create v1"}})
     env_sans_levee = {k: v for k, v in os.environ.items() if k != "PARC_MAINTENANCE_GARDE"}
     try:
         r = subprocess.run([sys.executable, str(GARDE)], input=appel.encode("utf-8"), capture_output=True,
@@ -162,7 +162,7 @@ def controler_garde() -> list[dict]:
     except (OSError, subprocess.TimeoutExpired):
         code = 127
     resultats = [controle("Garde", OK if code == 2 else BLOQUANT,
-                          "bloque `gh pr merge`" if code == 2 else f"ne bloque pas `gh pr merge` (code {code})",
+                          "bloque `gh release create`" if code == 2 else f"ne bloque pas `gh release create` (code {code})",
                           "" if code == 2 else "relancer `python hooks/test_garde.py` et lire l’échec")]
     if os.environ.get("PARC_MAINTENANCE_GARDE", "").lower() == "desactive":
         resultats.append(controle("Garde levée", ATTENTION, "PARC_MAINTENANCE_GARDE=desactive dans cet environnement",
