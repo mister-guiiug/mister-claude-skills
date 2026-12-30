@@ -4,7 +4,7 @@
 
 ## `SYNTHESE.md`
 
-Une page : l’état d’ensemble, les cinq premiers chantiers et pourquoi eux, les trouvailles non demandées, ce qu’il faut arrêter ou ne pas faire, les décisions de l’utilisateur. En tête : date, périmètre, commit de `origin/main` lu pour chaque produit approfondi.
+Une page : l’état d’ensemble, les premiers chantiers, cinq au plus, et pourquoi eux, les trouvailles non demandées, ce qu’il faut arrêter ou ne pas faire, les décisions de l’utilisateur. En tête : date, périmètre, commit de `origin/main` lu pour chaque produit approfondi.
 
 ## `CHANTIERS.md`
 
@@ -22,6 +22,8 @@ D’abord un tableau de tous les chantiers dans l’ordre recommandé : numéro,
 **Réussi quand** <critères que quelqu’un d’autre peut vérifier>.
 **À confier à** <skill ou agent du plugin, session de développement, ou utilisateur>.
 ```
+
+Un chantier d’effort S peut tenir en une ligne de tableau : produit, correction, preuve, critère de réussite.
 
 | Effort | Repère |
 | --- | --- |
@@ -41,8 +43,10 @@ Une fiche par produit du périmètre : public visé, promesse, verdict, ce qui l
 | À fusionner | un autre produit du parc ferait mieux l’affaire, le nommer |
 | À arrêter | coûte plus qu’il n’apporte, dire ce que perdraient ses utilisateurs |
 
-Fusionner et arrêter sont des avis : la décision revient à l’utilisateur.
+Accompagner chaque verdict de ce qui bloque : l’axe et le chantier. Fusionner et arrêter sont des avis : la décision revient à l’utilisateur.
 
 ## `NON-VERIFIE.md`
 
-Produits et écrans non essayés et pourquoi, fichiers importants non lus, constats de sous-agents non revérifiés, hypothèses à confirmer avant d’agir.
+En tête, une partie « À vérifier avant de choisir » : les inconnues qui changeraient l’ordre des chantiers, où regarder, et ce que la réponse change. Une telle inconnue figure aussi dans la synthèse.
+
+Ensuite : Produits et écrans non essayés et pourquoi, fichiers importants non lus, constats de sous-agents non revérifiés, hypothèses à confirmer avant d’agir, constats écartés après contrôle et pourquoi.
