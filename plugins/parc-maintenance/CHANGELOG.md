@@ -2,7 +2,11 @@
 
 Évolutions du plugin `parc-maintenance`. Sa version, dans `.claude-plugin/plugin.json`, suit la dernière version de ce fichier : le validateur fait une erreur si elles divergent.
 
-## [Non publié]
+## [0.3.2] - 2026-12-30
+
+### Modifié
+
+- Décision du propriétaire : un agent peut fusionner une PR verte quand le propriétaire le demande explicitement. La garde ne bloque plus `gh pr merge`. Les autres blocages ne changent pas.
 
 ## [0.3.1] - 2026-12-22
 
