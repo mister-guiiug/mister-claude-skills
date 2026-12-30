@@ -27,7 +27,7 @@ plugins/
     .claude-plugin/plugin.json
     CHANGELOG.md
     agents/                            les 5 agents, N1 ou N2
-    skills/                            les 14 skills, N1 ou N2
+    skills/                            les 15 skills, N1 ou N2
     hooks/                             la garde qui bloque fusion et publication
     evals/
 docs/
@@ -36,7 +36,7 @@ scripts/
 .github/workflows/
 ```
 
-`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 5 agents et 14 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
+`career-skills` : 19 skills, chacune autonome et copiable seule. `business-team` : 5 sous-agents et 2 skills, voir [Plugin business-team](#plugin-business-team). `parc-maintenance` : 5 agents et 15 skills pour entretenir les dépôts GitHub mister-guiiug, voir [Plugin parc-maintenance](#plugin-parc-maintenance).
 
 ## Installation
 
@@ -225,6 +225,7 @@ Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister
 | `parc-routine`          | Routines planifiées sans interaction, rapport daté, ALERTE ou RAS, journal et coût             | N1        |
 | `parc-report`           | Indicateurs d’une période : PR sans correction majeure, diagnostics confirmés, coût            | N1        |
 | `parc-doctor`           | Santé du poste sans rien changer : gh, Claude Code, plugin, MCP, garde, routines               | N1        |
+| `product-audit`         | Chantiers classés et prouvés pour amener les produits à un niveau professionnel                | N1        |
 
 Chaque skill déclare son niveau dans `metadata.autonomie`, chaque agent dans une ligne « Autonomie : Nx », et le validateur refuse qu’ils dépassent le plafond du plugin, ou qu’un agent N1 garde un outil d’écriture.
 

@@ -14,6 +14,7 @@ Ce fichier suit la version de `career-skills`. Les plugins `business-team` et `p
 - Validateur : niveaux d’autonomie. Une skill peut déclarer `metadata.autonomie` (`N1`, `N2` ou `N3`) ; un plugin qui a un plafond (`AUTONOMIE_MAX`, aujourd’hui `parc-maintenance` en N2) l’exige sur chaque skill et sur chaque agent (ligne « Autonomie : Nx »), et refuse qu’ils le dépassent. Un agent N1 qui garde `Write`, `Edit` ou `NotebookEdit` est une erreur. Un script de skill doit être cité par son `SKILL.md` ; un script sans `test_<nom>.py` fait un avertissement.
 - `parc-maintenance` 0.2.0 : agents `upgrade-runner` et `socle-steward`, skills `dependency-upgrade`, `consumer-migration`, `promotion-scout`, `repo-conformity-audit`, `doc-drift-check`, `multi-repo-campaign`, `parc-routine`, `parc-report` et `parc-doctor`, un journal des diagnostics confirmés, un arrêt d’urgence des campagnes, et une garde qui bloque fusion, push forcé et publication. Plafond relevé à N2 : des PR, jamais de fusion.
 - `parc-maintenance` 0.3.0 : skill `parc-self-healing-mode`, qui répare les PR de dépendances en attente sur tout le parc et prépare les vagues de fusion que le propriétaire lance lui-même.
+- `parc-maintenance` 0.4.0 : skill `product-audit`, qui propose des chantiers classés pour amener les produits du parc à un niveau professionnel.
 - CI : les tests des scripts de skills et de crochets tournent dans le job `validate`.
 
 ### Modifié

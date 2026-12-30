@@ -84,6 +84,7 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Passer les apps à la nouvelle version du socle | `consumer-migration`, ou l’agent `upgrade-runner` |
 | Changer le socle `dev-pwa-config` ou préparer sa release | agent `socle-steward` |
 | Quel code répété mériterait de monter dans le socle ? | `promotion-scout` |
+| Qu’est-ce qui sépare mes produits d’un niveau professionnel, quels chantiers lancer ? | `product-audit` |
 | Mes dépôts respectent-ils les conventions du parc ? | `repo-conformity-audit` |
 | Ma documentation affirme-t-elle encore des choses vraies ? | `doc-drift-check` |
 | Un même changement sur plus de trois dépôts | `multi-repo-campaign` |
@@ -98,6 +99,7 @@ Passer par `career-skills-router`. Il pose deux questions au maximum, identifie 
 | Session de maintenance | `parc-lead`, puis `ci-doctor` pour chaque rouge, `security-alert-triage` pour les alertes, `parc-reviewer` pour les PR à fusionner |
 | Corriger une alerte | `security-alert-triage`, PR de correction par `dependency-upgrade` ou Renovate, puis `pr-review` |
 | Nouvelle version du socle | `socle-steward` prépare la PR de release, tu publies, puis `multi-repo-campaign` mène `consumer-migration` par vagues, `parc-reviewer` relit chaque PR |
+| Élever le niveau des produits | `product-audit` propose les chantiers, tu choisis, puis `promotion-scout` et `socle-steward` pour le socle, `multi-repo-campaign` pour plusieurs dépôts |
 | Bilan mensuel | `parc-routine` tourne chaque jour, `parc-report` fait le bilan du mois |
 | Poste neuf ou routine en échec | `parc-doctor`, puis la skill concernée |
 | CI rouge déjà vue ailleurs | `ci-failure-diagnostic` consulte d’abord le journal des diagnostics ; une fois la correction faite, dis-lui si la cause était la bonne |
