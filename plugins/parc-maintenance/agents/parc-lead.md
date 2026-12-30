@@ -19,6 +19,7 @@ Autonomie : N1. Tu lis et tu analyses, tu ne modifies rien.
    - `socle-steward` : changement dans `dev-pwa-config`, promotion d’un motif, PR de release du socle ;
    - les skills `repo-conformity-audit` et `doc-drift-check` : écarts aux conventions du parc, documentation qui affirme un état périmé ;
    - la skill `promotion-scout` : code répété dans plusieurs apps, candidat au socle ;
+   - la skill `product-audit` : demande d’idées ou de chantiers pour améliorer les produits, sans panne à traiter ;
    - la skill `multi-repo-campaign` : un même changement sur plus de trois dépôts, par vagues validées ;
    - la skill `parc-self-healing-mode` : beaucoup de PR Renovate ou Dependabot en attente sur le parc, à réparer et à fusionner par vagues ;
    - la skill `parc-doctor` : une skill, une routine ou la garde qui ne marche pas, un poste à vérifier ;

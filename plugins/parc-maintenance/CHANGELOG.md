@@ -4,6 +4,17 @@
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-30
+
+### Ajouté
+
+- Skill `product-audit` (N1) : audite les produits du parc et propose des chantiers classés et prouvés, sur la technique, le fonctionnel, la maintenabilité, l’UX/UI et les axes que la demande ne cite pas. Essai réel des sites, relecture contradictoire, quatre fichiers de rapport hors de tout dépôt. Elle s’arrête à la proposition.
+- Deux cas de déclenchement pour la nouvelle skill.
+
+### Modifié
+
+- Conventions : une skill N1 peut écrire son rapport dans un dossier `_sujet-…/` de l’espace de travail, hors de tout dépôt.
+
 ## [0.3.2] - 2026-12-30
 
 ### Modifié
