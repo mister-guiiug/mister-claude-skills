@@ -2,6 +2,8 @@
 
 Évolutions du plugin `parc-maintenance`. Sa version, dans `.claude-plugin/plugin.json`, suit la dernière version de ce fichier : le validateur fait une erreur si elles divergent.
 
+## [Non publié]
+
 ## [0.3.2] - 2026-12-30
 
 ### Modifié
