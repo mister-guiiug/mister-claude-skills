@@ -17,7 +17,7 @@ Ce dépôt est une place de marché de trois plugins Claude Code :
 
 Exception voulue : l’agent `redacteur` de `business-team` écrit au tutoiement et en phrases courtes, les agents `avocat-du-diable` et `stratege` s’expriment sans ménagement. Ne pas les ramener au ton professionnel et sobre.
 
-`parc-maintenance` a un plafond d’autonomie N2 : chaque skill déclare `metadata.autonomie` et chaque agent une ligne « Autonomie : Nx ». En N2, on écrit sur une branche et on ouvre une PR, sans jamais pousser sur `main` ni publier ; une fusion exige une PR verte et une demande explicite du propriétaire dans la conversation, pousser sur `main` ni publier ; en N1, on lit seulement, et l’agent retire `Write`, `Edit` et `NotebookEdit`. Le validateur le vérifie, et la garde `plugins/parc-maintenance/hooks/garde.py` bloque les gestes réservés au propriétaire. Ne pas relever ce plafond sans une décision explicite du propriétaire, consignée dans le CHANGELOG du plugin.
+`parc-maintenance` a un plafond d’autonomie N2 : chaque skill déclare `metadata.autonomie` et chaque agent une ligne « Autonomie : Nx ». En N2, on écrit sur une branche et on ouvre une PR, sans jamais pousser sur `main` ni publier ; une fusion exige une PR verte et une demande explicite du propriétaire dans la conversation ; en N1, on lit seulement, et l’agent retire `Write`, `Edit` et `NotebookEdit`. Le validateur le vérifie, et la garde `plugins/parc-maintenance/hooks/garde.py` bloque les gestes réservés au propriétaire. Ne pas relever ce plafond sans une décision explicite du propriétaire, consignée dans le CHANGELOG du plugin.
 
 ## Usage recommandé
 
