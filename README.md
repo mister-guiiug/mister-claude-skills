@@ -28,7 +28,7 @@ plugins/
     CHANGELOG.md
     agents/                            les 5 agents, N1 ou N2
     skills/                            les 15 skills, N1 ou N2
-    hooks/                             la garde qui bloque fusion et publication
+    hooks/                             la garde qui bloque publication et push forcé
     evals/
 docs/
 examples/
@@ -193,7 +193,7 @@ Sans plugin, copier `plugins/business-team/agents/*.md` dans `~/.claude/agents/`
 
 ## Plugin parc-maintenance
 
-Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guiiug` : savoir ce qui ne va pas, comprendre une panne, trier les alertes, relire une PR, monter une dépendance, migrer les apps vers une nouvelle version du socle, mener une campagne sur plusieurs dépôts, planifier des routines et mesurer le tout. L’autonomie est plafonnée à **N2** : au plus, un agent écrit sur une branche et ouvre une PR. Il ne fusionne, ne pousse sur `main` et ne publie jamais. Les décisions restent au propriétaire du parc.
+Des agents et des skills pour entretenir le parc de dépôts GitHub `mister-guiiug` : savoir ce qui ne va pas, comprendre une panne, trier les alertes, relire une PR, monter une dépendance, migrer les apps vers une nouvelle version du socle, mener une campagne sur plusieurs dépôts, planifier des routines et mesurer le tout. L’autonomie est plafonnée à **N2** : au plus, un agent écrit sur une branche et ouvre une PR. Il ne pousse sur `main` et ne publie jamais, et il ne fusionne une PR verte que si le propriétaire le demande explicitement dans la conversation. Les décisions restent au propriétaire du parc.
 
 ```text
 /plugin install parc-maintenance@mister-guiiug
@@ -229,7 +229,7 @@ Il lit ce que le parc publie déjà, sans le recalculer : le serveur MCP `mister
 
 Chaque skill déclare son niveau dans `metadata.autonomie`, chaque agent dans une ligne « Autonomie : Nx », et le validateur refuse qu’ils dépassent le plafond du plugin, ou qu’un agent N1 garde un outil d’écriture.
 
-**La garde.** Le plugin installe un crochet `PreToolUse` sur Bash, `hooks/garde.py`, actif dans **toute session où le plugin est activé**, y compris la tienne. Il bloque `gh pr merge`, `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, `npm publish` et `changeset publish`, `gh release create`, `apply-rulesets`, `tour.py fusionner`, l’écriture par `gh api`, les secrets, variables et réglages de dépôt, et `gh workflow run`. Pour faire ces gestes toi-même par Claude Code, lance la session avec `PARC_MAINTENANCE_GARDE=desactive`. C’est un garde-fou contre l’erreur, pas un bac à sable. Il demande Python dans le `PATH` ; sans Python, il laisse tout passer. `parc-doctor` vérifie les deux.
+**La garde.** Le plugin installe un crochet `PreToolUse` sur Bash, `hooks/garde.py`, actif dans **toute session où le plugin est activé**, y compris la tienne. Il bloque `gh pr review --approve`, le push forcé, sur `main` ou `master`, de suppression ou d’étiquettes, `npm publish` et `changeset publish`, `gh release create`, `apply-rulesets`, `tour.py fusionner`, l’écriture par `gh api`, les secrets, variables et réglages de dépôt, et `gh workflow run`. Depuis la 0.3.2, il laisse passer `gh pr merge` : la demande explicite du propriétaire est une consigne donnée aux agents, le crochet ne la vérifie pas. Pour faire ces gestes toi-même par Claude Code, lance la session avec `PARC_MAINTENANCE_GARDE=desactive`. C’est un garde-fou contre l’erreur, pas un bac à sable. Il demande Python dans le `PATH` ; sans Python, il laisse tout passer. `parc-doctor` vérifie les deux.
 
 ## Tooling
 
