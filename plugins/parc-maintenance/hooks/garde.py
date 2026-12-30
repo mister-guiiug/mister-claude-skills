@@ -35,7 +35,6 @@ PUSH_INTERDITS = {"--force", "-f", "--force-with-lease", "--force-if-includes", 
 PUSH_AVEC_VALEUR = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 API_CHAMPS = {"-f", "-F", "--field", "--raw-field", "--input"}
 GH_INTERDITS = {
-    ("pr", "merge"): "fusionner une PR",
     ("release", "create"): "publier une release",
     ("release", "delete"): "supprimer une release",
     ("secret", "set"): "modifier un secret",
